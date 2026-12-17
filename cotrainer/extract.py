@@ -250,8 +250,9 @@ def club_finances(db, c):
                 wb = w
             f = dict(start_budget=a, transfer_budget=b, next_season_min=g, wage_budget_week=wb, wage_payroll_week=w)
             break
-    # Kontostand (i32, £): "ff 00 <Kontostand> xxxx 01 00 6c 07 ×3 00×5" im Vereinsdatensatz
-    m = re.compile(rb'\xff\x00(.{4}).{4}(?:\x01\x00\x6c\x07){3}\x00{5}', re.S).search(db.d, e, e + 4000)
+    # Kontostand (i32, £): "ff 00 <Kontostand> xxxx 01 00 6c 07 ×3 00×5" im Vereinsdatensatz;
+    # seit FM27 27.2 stehen zwischen „ff 00“ und dem Kontostand ein Byte 00 und ein Datum (leer = 01 00 6c 07)
+    m = re.compile(rb'\xff\x00(?:\x00.{2}[\x6c\xd0-\xff]\x07)?(.{4}).{4}(?:\x01\x00\x6c\x07){3}\x00{5}', re.S).search(db.d, e, e + 4000)
     if m:
         f['balance'] = struct.unpack('<i', m.group(1))[0]
     return {k: round(v * GBP_TO_EUR) for k, v in f.items()}
@@ -362,7 +363,8 @@ def training(frames, names):
             rat[pid] = [round(a, 2), round(b, 2)]
             o += 17
     weeks = []
-    pat = re.compile(rb'\x0b(..)([\xe8-\xef]\x07)\x01((?:\x04.{6}\x00){7})(.{4})', re.S)
+    # Kennung 0b, seit FM27 27.2 0c
+    pat = re.compile(rb'[\x0b\x0c](..)([\xe8-\xef]\x07)\x01((?:\x04.{6}\x00){7})(.{4})', re.S)
     plan, prev = None, None
     for m in pat.finditer(t):
         ln = struct.unpack('<I', m.group(4))[0]
@@ -447,10 +449,11 @@ def _tactic_entry(t, p):
     return dict(pos=POS_BITS.get(pos), side=side, grp=_bits(grp), subs=tuple(subs), end=q)
 
 
-# Kopf einer eigenen Taktik: 22 44 00 1b 00 <?> 00 <Art: 00 oder 02> <Länge u32> Name.
+# Kopf einer eigenen Taktik: 22 44 00 1b 00 <?> 00 <Art: 00 oder 02> <Länge u32> Name,
+# seit FM27 27.2: 22 44 00 1b 02 00 <?> <Art> <Länge u32> Name (Osijek2, 17.12.; Art 01 bleibt Formationsvorlage).
 # Die Art 02 ist kein Aktiv-Merkmal, vermutlich der Standardname „Taktik“.
 # Das Byte <?> ist meist 00, bei „Ravenna vert tiki taka.fm“ 01 (Bedeutung unbekannt, 15.11.).
-TACTIC_HEAD = re.compile(rb'\x22\x44\x00\x1b\x00[\x00-\xff]\x00([\x00\x02])(.)\x00\x00\x00', re.S)
+TACTIC_HEAD = re.compile(rb'\x22\x44\x00\x1b(?:\x00[\x00-\xff]\x00|\x02\x00[\x00-\xff])([\x00\x02])(.)\x00\x00\x00', re.S)
 
 
 def active_index(t, first_head):
@@ -541,6 +544,7 @@ def read_tactics(frames, names):
 # Stufe im Abschnitt "humans": 33 00 <Stufe u8> <u32> 20 00 <u16> <Datum: u16, Jahr u16>.
 # Mit Spielständen des Nutzers abgeglichen (10.11.): Ravenna 1–7, Paris 2 und 4. Das u16 nach „20 00“ ist bei
 # Ravenna 1, bei Osijek 5 (15.11., Stufe 7 Weltweit); deshalb wird stattdessen ein Jahr 2000–2047 verlangt.
+# Seit FM27 27.2 steht 22 00 statt 20 00.
 SCOUT_AREAS = {1: 'Kein Scouting', 2: 'Eigene Liga', 3: 'Angrenzende Ligen', 4: 'Eigenes Land',
                5: 'Region', 6: 'Kontinent', 7: 'Weltweit'}
 
@@ -550,7 +554,7 @@ def read_scout_area(frames, names):
     if 'humans' not in names:
         return None
     h = frames[names['humans']]
-    hits = {m.group(1)[0] for m in re.finditer(rb'\x33\x00([\x01-\x07])[\x00-\xff]{4}\x20\x00[\x00-\xff]{4}[\xd0-\xff]\x07', h, re.S)}
+    hits = {m.group(1)[0] for m in re.finditer(rb'\x33\x00([\x01-\x07])[\x00-\xff]{4}[\x20\x22]\x00[\x00-\xff]{4}[\xd0-\xff]\x07', h, re.S)}
     return hits.pop() if len(hits) == 1 else None
 
 

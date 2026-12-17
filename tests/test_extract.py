@@ -465,7 +465,7 @@ def test_pick_tactic_takes_first_slot():
     assert extract.pick_tactic([]) is None
 
 
-def _tactics_man(idx, *names, broken=()):
+def _tactics_man(idx, *names, broken=(), head='2244001b00000000'):
     """Synthetischer Block tactics_man: <u32 Index> <u16 Index+1>, dann je Taktik Kopf, Name und 22 Slots.
     Taktiken in broken bekommen eine unbekannte Position und sind damit nicht lesbar."""
     import struct
@@ -473,7 +473,7 @@ def _tactics_man(idx, *names, broken=()):
     out = b'..' + struct.pack('<IH', idx, idx + 1)
     for k, name in enumerate(names):
         raw = name.encode()
-        out += bytes.fromhex('2244001b00000000') + struct.pack('<I', len(raw)) + raw
+        out += bytes.fromhex(head) + struct.pack('<I', len(raw)) + raw
         for i in range(22):
             pos = 0 if k in broken and i == 5 else 0x400
             out += b'\x44\x00\x02' + struct.pack('<HH', pos, 0) + b'\x00\x01\x01' + struct.pack('<IQ', 1, 1) + sub
@@ -569,3 +569,44 @@ def test_ravenna_saves_pick_chosen_tactic(suffix, name, code):
     assert t['style_code'] == code
     if name:
         assert t['name'] == name
+
+
+# ---- Spielstandformat von FM27 27.2.1 (Vergleich „NK Osijek“ / „NK Osijek2“, 17.12.2026)
+def test_read_tactics_27_2_header():
+    saved = _tactics_man(1, 'T0', 'T1', head='2244001b02000100')
+    assert [s['name'] for s in saved] == ['T0', 'T1'] and extract.pick_tactic(saved)['name'] == 'T1'
+
+
+@pytest.mark.parametrize('head', ['2244001b00010001', '2244001b02000101'])
+def test_read_tactics_skips_formation_templates(head):
+    assert _tactics_man(0, '4-4-2', head=head) == []
+
+
+def test_read_scout_area_27_2():
+    h = bytes(20) + bytes.fromhex('3300070700000022000500b41aea07') + bytes(20)
+    assert extract.read_scout_area({0: h}, {'humans': 0}) == 7
+
+
+@pytest.mark.parametrize('neu', ['', '0001006c07', '00b41aea07'])
+def test_club_finances_balance_old_and_27_2(neu):
+    # 27.2 schiebt zwischen „ff 00“ und den Kontostand ein Byte 00 und ein Datum ein
+    d = bytes(50) + bytes.fromhex('ff00' + neu + '6a75590000000000' + '01006c07' * 3) + bytes(20)
+    assert extract.club_finances(extract.DB(d), {'end': 0})['balance'] == 6824841
+
+
+@pytest.mark.save
+def test_osijek_27_2_1_reads_tactic_scouting_and_balance(osijek_27_2_save):
+    data = extract.analyse(osijek_27_2_save)
+    m = data['meta']
+    assert m['source'] == 'fmsave' and m['club'] == 'NK Osijek' and len(data['squad']) >= 20
+    assert m['scout_area'] == 7 and m['finances']['balance'] > 0
+    assert data['tactic']['name'] == '4-3-3 DM Breit – Flügelspiel'
+    assert len(data['training']['weeks']) == 2
+
+
+@pytest.mark.parametrize('kennung', ['0b', '0c'])            # 0c seit FM27 27.2
+def test_training_weeks_old_and_27_2(kennung):
+    name = 'Erholungswoche'.encode()
+    woche = bytes.fromhex(kennung + '981aea0701' + '042c012c012c0100' * 7) + len(name).to_bytes(4, 'little') + name
+    _, weeks = extract.training({0: bytes(40) + woche + bytes(20)}, {'training_man': 0})
+    assert weeks == [[['2026-06-01', 'Erholungswoche']]]

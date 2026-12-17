@@ -46,3 +46,13 @@ def osijek_save():
     if not os.path.isfile(path):
         pytest.skip(f"Testspielstand fehlt: {path}")
     return path
+
+
+@pytest.fixture(scope="session")
+def osijek_27_2_save():
+    """Osijek am selben Spieltag, mit dem Spiel 27.2.1 gespeichert (neues Format bei Taktik, Scouting, Kontostand)."""
+    path = os.environ.get("COTRAINER_TEST_SAVE_OSIJEK2") or os.path.join(
+        os.path.dirname(DEFAULT_SAVE), "Ivan Kurasic – NK Osijek2.fm")
+    if not os.path.isfile(path):
+        pytest.skip(f"Testspielstand fehlt: {path}")
+    return path

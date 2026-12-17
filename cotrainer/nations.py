@@ -75,7 +75,16 @@ def nation_geo(game_db):
 
 def _parse_names(raw):
     """Länderliste eines lang_db-Frames: Kopf (12 Bytes, Anzahl bei 8), dann je Land
-    Nr.(4) len Name Flag len Kurzname Flag len Kürzel len Adjektiv Flag. None, wenn der Frame anders aussieht."""
+    Nr.(4) len Name Flag len Kurzname Flag len Kürzel len Adjektiv Flag, seit FM27 27.2 dazu len Spitzname Flag.
+    Welcher Aufbau gilt, zeigt sich daran, dass die Liste genau am Frame-Ende aufhört. None, wenn keiner passt."""
+    for nickname in (False, True):
+        names = _parse_layout(raw, nickname)
+        if names is not None:
+            return names
+    return None
+
+
+def _parse_layout(raw, nickname):
     if len(raw) < 12:
         return None
     count = _U32.unpack_from(raw, 8)[0]
@@ -97,6 +106,9 @@ def _parse_names(raw):
             code, p = text(p + 1)
             _adj, p = text(p)
             p += 1
+            if nickname:
+                _nick, p = text(p)
+                p += 1
             out[db_id] = (name, code)
     except (ValueError, struct.error, UnicodeDecodeError):
         return None
