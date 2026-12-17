@@ -1,3 +1,4 @@
+import os
 from cotrainer import settings as st
 
 
@@ -37,4 +38,40 @@ def test_file_that_is_not_an_object_gives_defaults(tmp_path):
 
 def test_path_is_under_appdata(monkeypatch):
     monkeypatch.setenv("APPDATA", r"C:\Users\x\AppData\Roaming")
-    assert st.settings_path() == r"C:\Users\x\AppData\Roaming\Co-Trainer\settings.json"
+    assert st.settings_path() == r"C:\Users\x\AppData\Roaming\Kaderkompass\settings.json"
+
+
+def _old(tmp_path):
+    old = tmp_path / "Co-Trainer"
+    (old / "webview" / "EBWebView").mkdir(parents=True)
+    (old / "settings.json").write_text('{"theme": "light"}', encoding="utf-8")
+    (old / "webview" / "EBWebView" / "Local Storage").write_text("Wochenpläne", encoding="utf-8")
+    return old
+
+
+def test_takes_over_the_folder_of_the_old_name(monkeypatch, tmp_path):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    old = _old(tmp_path)
+    assert st.take_over_old_folder() is True
+    new = tmp_path / "Kaderkompass"
+    assert st.load().theme == "light"
+    assert (new / "webview" / "EBWebView" / "Local Storage").read_text(encoding="utf-8") == "Wochenpläne"
+    assert (old / "settings.json").exists()            # alter Ordner bleibt für ältere Versionen erhalten
+    assert st.take_over_old_folder() is False          # nur einmal
+
+
+def test_takes_over_nothing_when_new_folder_exists_or_old_is_missing(monkeypatch, tmp_path):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    assert st.take_over_old_folder() is False and not (tmp_path / "Kaderkompass").exists()
+    _old(tmp_path); (tmp_path / "Kaderkompass").mkdir()
+    assert st.take_over_old_folder() is False and not (tmp_path / "Kaderkompass" / "settings.json").exists()
+
+
+def test_failed_copy_leaves_no_half_folder(monkeypatch, tmp_path):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    _old(tmp_path)
+    def broken(src, dst, **kw):
+        os.makedirs(os.path.join(dst, "webview")); raise OSError("gesperrt")   # halb kopiert
+    monkeypatch.setattr(st.shutil, "copytree", broken)
+    assert st.take_over_old_folder() is False
+    assert [p.name for p in tmp_path.iterdir()] == ["Co-Trainer"]

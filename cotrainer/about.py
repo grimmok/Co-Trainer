@@ -1,4 +1,4 @@
-"""Lizenzhinweise für das Fenster „Über Co-Trainer“ (THIRD_PARTY_LICENSES.txt, erzeugt von tools/third_party.py)."""
+"""Lizenzhinweise für das Fenster „Über Kaderkompass“ (THIRD_PARTY_LICENSES.txt, erzeugt von tools/third_party.py)."""
 import os
 import sys
 

@@ -1,7 +1,7 @@
-Co-Trainer – Lizenzen der mitgelieferten Software
+Kaderkompass – Lizenzen der mitgelieferten Software
 
-Co-Trainer selbst steht unter der MIT-Lizenz (siehe LICENSE).
-Die Datei Co-Trainer.exe enthält außerdem die folgende Software.
+Kaderkompass selbst steht unter der MIT-Lizenz (siehe LICENSE).
+Die Datei Kaderkompass.exe enthält außerdem die folgende Software.
 
 ======================================================================
 fmsave 0.18.7 – MIT

@@ -1,6 +1,7 @@
-"""Programmeinstellungen des Nutzers in %APPDATA%\\Co-Trainer\\settings.json."""
+"""Programmeinstellungen des Nutzers in %APPDATA%\\Kaderkompass\\settings.json."""
 import json
 import os
+import shutil
 from dataclasses import asdict, dataclass
 
 THEMES = {'dark', 'light'}
@@ -16,9 +17,35 @@ class Settings:
     skip_spoiler_warning: bool = False      # „Nicht mehr fragen“ (ab Teil 2 benutzt)
 
 
+APP_DIR = 'Kaderkompass'
+OLD_APP_DIR = 'Co-Trainer'          # Name bis Version 1.0.1
+
+
+def _appdata():
+    return os.environ.get('APPDATA') or os.path.join(os.path.expanduser('~'), 'AppData', 'Roaming')
+
+
 def settings_path():
-    base = os.environ.get('APPDATA') or os.path.join(os.path.expanduser('~'), 'AppData', 'Roaming')
-    return os.path.join(base, 'Co-Trainer', 'settings.json')
+    return os.path.join(_appdata(), APP_DIR, 'settings.json')
+
+
+def take_over_old_folder():
+    """Einstellungen und Fensterspeicher (gemerkte Wochenpläne, Rollen) aus dem Ordner des alten Namens kopieren,
+    wenn es den neuen Ordner noch nicht gibt. Der alte bleibt für ältere Versionen erhalten. Erst in einen
+    Zwischenordner, dann umbenennen: Scheitert das Kopieren (z. B. weil die alte Version läuft), bleibt nichts
+    Halbes liegen, und das Programm startet ohne die alten Daten."""
+    old, new = os.path.join(_appdata(), OLD_APP_DIR), os.path.join(_appdata(), APP_DIR)
+    if os.path.exists(new) or not os.path.isdir(old):
+        return False
+    tmp = new + '.uebernahme'
+    try:
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(old, tmp)
+        os.rename(tmp, new)
+        return True
+    except OSError:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False
 
 
 def load(path=None):

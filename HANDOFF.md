@@ -2,6 +2,9 @@
 
 Stand: 17.12.2026
 
+
+> **Umbenennung (17.12.2026):** Das Programm heißt seit Version 1.0.2 **Kaderkompass** (vorher „Co-Trainer“; Grund: ein fremder BepInEx-Mod „FM27 Co-Trainer“). Ältere Abschnitte nennen noch den alten Namen. Repository: https://github.com/grimmok/Kaderkompass (alte Adresse leitet weiter). Einstellungen und Fensterspeicher werden beim ersten Start aus `%APPDATA%\Co-Trainer` kopiert, der alte Ordner bleibt. Python-Paket `cotrainer`, die Speicherschlüssel `cotrainer:…` und der Port 47127 bleiben unverändert.
+
 ## Ziel
 
 Ein eigenes Windows-Programm (`Co-Trainer.exe`), das einen **Football-Manager-27-Spielstand (`.fm`)** liest und in einem Fenster analysiert. Vorbild ist die Seite `FM27 Transfer-Scout.html` des Nutzers (liegt in seinem Downloads-Ordner).

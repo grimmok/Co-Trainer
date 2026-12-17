@@ -1,4 +1,4 @@
-"""Sammelt die Lizenztexte aller Pakete, die in Co-Trainer.exe gebündelt werden, plus Python.
+"""Sammelt die Lizenztexte aller Pakete, die in Kaderkompass.exe gebündelt werden, plus Python.
 
 Aufruf (aus dem Projektordner, mit der Entwicklungsumgebung): .venv\\Scripts\\python tools\\third_party.py
 Schreibt THIRD_PARTY_LICENSES.txt; build.ps1 ruft das vor dem Bauen auf und packt die Datei mit ein.
@@ -12,9 +12,9 @@ import sys
 from packaging.markers import Marker
 
 RULE = '=' * 70
-HEAD = ('Co-Trainer – Lizenzen der mitgelieferten Software\n\n'
-        'Co-Trainer selbst steht unter der MIT-Lizenz (siehe LICENSE).\n'
-        'Die Datei Co-Trainer.exe enthält außerdem die folgende Software.\n')
+HEAD = ('Kaderkompass – Lizenzen der mitgelieferten Software\n\n'
+        'Kaderkompass selbst steht unter der MIT-Lizenz (siehe LICENSE).\n'
+        'Die Datei Kaderkompass.exe enthält außerdem die folgende Software.\n')
 LICENSE_FILE = re.compile(r'(^|/)(LICEN[CS]E|COPYING|NOTICE)[^/]*$', re.I)
 
 

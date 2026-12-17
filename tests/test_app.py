@@ -32,11 +32,11 @@ def fake_gui(monkeypatch, tmp_path):
 def test_main_creates_window_with_persistent_storage(fake_gui, tmp_path):
     app.main()
     args, kw = fake_gui["window"]
-    assert args[0] == "Co-Trainer" and args[1] == app.ui_path()
+    assert args[0] == "Kaderkompass" and args[1] == app.ui_path()
     assert (kw["width"], kw["height"], kw["min_size"]) == (1280, 860, (1000, 700))
     assert kw["js_api"]._window == "fenster"
     start = fake_gui["start"]
-    assert start["private_mode"] is False and start["storage_path"] == str(tmp_path / "Co-Trainer" / "webview")
+    assert start["private_mode"] is False and start["storage_path"] == str(tmp_path / "Kaderkompass" / "webview")
     assert start["http_port"] == app.UI_PORT          # fester Port: sonst vergisst die Oberfläche ihren Zustand
     assert fake_gui["boxes"] == []
 
@@ -64,3 +64,10 @@ def test_start_failure_shows_message(fake_gui, monkeypatch):
     app.main()
     box = fake_gui["boxes"][0]
     assert "WebView2" not in box and "konnte nicht gestartet werden" in box and "RuntimeError" in box
+
+
+def test_main_takes_over_data_of_the_old_name_before_start(fake_gui, tmp_path):
+    (tmp_path / "Co-Trainer" / "webview").mkdir(parents=True)
+    (tmp_path / "Co-Trainer" / "webview" / "x").write_text("gemerkt", encoding="utf-8")
+    app.main()
+    assert (tmp_path / "Kaderkompass" / "webview" / "x").read_text(encoding="utf-8") == "gemerkt"

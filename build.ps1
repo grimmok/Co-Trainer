@@ -1,4 +1,4 @@
-# Baut dist\Co-Trainer.exe (eine Datei, ohne Konsolenfenster).
+# Baut dist\Kaderkompass.exe (eine Datei, ohne Konsolenfenster).
 # Voraussetzung: .venv mit den Entwickler-Abhängigkeiten, siehe CLAUDE.md.
 # Aufruf: .\build.ps1          (mit -MitSpielstand laufen auch die langsamen Tests mit echtem Spielstand)
 param([switch]$MitSpielstand)
@@ -17,11 +17,11 @@ if ($MitSpielstand) { & $python -m pytest tests -q } else { & $python -m pytest 
 if ($LASTEXITCODE -ne 0) { throw 'Tests fehlgeschlagen - es wird nichts gebaut.' }
 
 # Eingepackt werden index.html, taktik.js und THIRD_PARTY_LICENSES.txt; dev-data.json und config.json bleiben draußen.
-& $python -m PyInstaller --noconfirm --clean --onefile --windowed --name Co-Trainer `
+& $python -m PyInstaller --noconfirm --clean --onefile --windowed --name Kaderkompass `
     --collect-submodules fmsave --copy-metadata fmsave --collect-all backports.zstd `
     --exclude-module setuptools --exclude-module packaging --exclude-module _distutils_hack `
     --add-data 'cotrainer/ui/index.html;cotrainer/ui' --add-data 'cotrainer/ui/taktik.js;cotrainer/ui' --add-data 'THIRD_PARTY_LICENSES.txt;.' cotrainer/__main__.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller ist fehlgeschlagen.' }
 
-$exe = Get-Item (Join-Path $PSScriptRoot 'dist\Co-Trainer.exe')
+$exe = Get-Item (Join-Path $PSScriptRoot 'dist\Kaderkompass.exe')
 Write-Host ('Fertig: {0} ({1:N1} MB)' -f $exe.FullName, ($exe.Length / 1MB))

@@ -128,3 +128,15 @@ def test_instruction_weights_use_names_from_the_save():
     block = HTML.split('const INSTR={')[1].split('\n};')[0]
     keys = re.findall(r"^ '([^']+)':\{m:", block, re.M)
     assert len(keys) >= 12 and set(keys) <= known, set(keys) - known
+
+
+def test_program_is_called_kaderkompass():
+    """„Co-Trainer“ darf nur noch den Assistenztrainer im Spiel meinen, nicht das Programm."""
+    assert '<title>Kaderkompass</title>' in HTML and 'Über Kaderkompass' in HTML
+    for text in [HTML, (ROOT / 'cotrainer' / 'ui' / 'taktik.js').read_text(encoding='utf-8')]:
+        for m in re.finditer(r'.{0,20}Co-Trainer.{0,25}', text):
+            assert re.search(r'(einen|einem) Co-Trainer|– Co-Trainer mit', m.group(0)), m.group(0)
+    for f in ['build.ps1', 'tools/third_party.py', 'cotrainer/app.py', 'cotrainer/extract.py']:
+        assert 'Co-Trainer' not in (ROOT / f).read_text(encoding='utf-8'), f
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')     # nennt den alten Namen nur als Hinweis
+    assert readme.startswith('# Kaderkompass') and readme.count('Co-Trainer') == 3

@@ -105,7 +105,7 @@ class Api:
         return dict(ok=True)
 
     def set_title(self, title):
-        """Fenstertitel, z. B. „Co-Trainer · Ravenna · Serie C/B“."""
+        """Fenstertitel, z. B. „Kaderkompass · Ravenna · Serie C/B“."""
         self._window.set_title(str(title)[:120])
         return dict(ok=True)
 

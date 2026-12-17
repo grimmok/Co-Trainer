@@ -1,4 +1,4 @@
-"""Co-Trainer: liest einen Football-Manager-27-Spielstand (.fm) und liefert die Daten für die Oberfläche.
+"""Kaderkompass: liest einen Football-Manager-27-Spielstand (.fm) und liefert die Daten für die Oberfläche.
 
 analyse(Pfad) gibt ein Wörterbuch zurück (meta, coach, tactic, squad, pool, training).
 Konsolenaufruf zur Kontrolle:
@@ -35,7 +35,7 @@ class SaveReadError(Exception):
 
 
 def log(*a):
-    if sys.stdout is None:          # Programm ohne Konsole (Co-Trainer.exe)
+    if sys.stdout is None:          # Programm ohne Konsole (Kaderkompass.exe)
         return
     print(time.strftime('%H:%M:%S'), *a, flush=True)
 
@@ -471,9 +471,9 @@ POS6 = {49: 'GK', 51: 'DR', 55: 'DL', 52: 'DC', 53: 'DC', 54: 'DC', 56: 'WBR', 6
 # Stil-Code im Taktikkopf -> Schlüssel in STYLES (ui/index.html). Die Codes sind rückwärts geschriebene englische Kürzel.
 # Stilname im Spielstand je Code: TREV Vertikales Tiki-Taka, EGEG Gegenpressing, TNOC Ballbesitzspiel, IKIT Tiki-Taka,
 # TUOR Langer Hafer, GNIW Flügelspiel, ERID Direktes Kontern, ETAC Catenaccio, KRAP Beton anrühren,
-# IULF Dynamisches Kontern. Co-Trainer hat nur sechs Stilfamilien (vertical_tikitaka, tikitaka, gegenpress, counter,
+# IULF Dynamisches Kontern. Kaderkompass hat nur sechs Stilfamilien (vertical_tikitaka, tikitaka, gegenpress, counter,
 # wings, direct); Ballbesitzspiel und alle vier defensiven/Konter-Stile (ERID, ETAC, KRAP, IULF) sind daher nur
-# angenähert, die vier Konter-Stile sind in Co-Trainer „Konterfußball“.
+# angenähert, die vier Konter-Stile sind in Kaderkompass „Konterfußball“.
 STYLE_CODES = {'TREV': 'vertical_tikitaka', 'EGEG': 'gegenpress', 'TNOC': 'tikitaka', 'IKIT': 'tikitaka',
                'TUOR': 'direct', 'GNIW': 'wings', 'ERID': 'counter', 'ETAC': 'counter', 'KRAP': 'counter',
                'IULF': 'counter'}
@@ -845,7 +845,7 @@ SUMMARY_NO_CLUB_RE = re.compile(rb'([\x02-\x40])\x00\x00\x00([^\x00-\x1f]{2,64})
 def require_club(summary):
     """Ohne Verein gibt es keinen Kader – das ist kein kaputter Spielstand, also eine eigene Meldung."""
     if summary['manager'] and not summary['club']:
-        raise SaveReadError('Dein Manager hat in diesem Spielstand keinen Verein. Co-Trainer braucht einen Verein mit '
+        raise SaveReadError('Dein Manager hat in diesem Spielstand keinen Verein. Kaderkompass braucht einen Verein mit '
                             'Kader; speichere neu, sobald du einen übernommen hast.')
 
 
