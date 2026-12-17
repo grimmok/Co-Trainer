@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Kaderkompass 1.0.2</title>
+<style>
+:root{--bg:#0a1712;--bg2:#0f2219;--panel:#12261d;--line:#1f3a2d;--text:#e8efeb;--muted:#9fb3a9;--dim:#6f857a;--acc:#4fd1a5;--acc-soft:rgba(79,209,165,.13);--ink:#0a1712}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:2000px;height:1125px;overflow:hidden}
+body{position:relative;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);
+  background:radial-gradient(1200px 800px at 78% 40%,#123527 0%,rgba(18,53,39,0) 70%),linear-gradient(160deg,var(--bg2) 0%,var(--bg) 60%)}
+
+.left{position:absolute;left:92px;top:78px;width:720px}
+.brand{display:flex;align-items:center;gap:18px}
+.logo{width:64px;height:64px;border-radius:16px;background:var(--acc);display:grid;place-items:center}
+.logo svg{width:44px;height:44px}
+.word{font:700 44px/1 "Segoe UI",sans-serif;letter-spacing:-.01em}
+.badge{margin-left:6px;font:600 22px/1 "Segoe UI",sans-serif;color:var(--acc);background:var(--acc-soft);border:1px solid rgba(79,209,165,.35);border-radius:999px;padding:9px 16px 10px}
+.sub{margin-top:18px;font-size:25px;color:var(--muted)}
+
+h2{margin-top:46px;font:700 19px/1 "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+ul{list-style:none;margin-top:18px;display:grid;gap:13px}
+ul li{position:relative;padding-left:34px;font-size:24px;line-height:1.36}
+ul li::before{content:"";position:absolute;left:4px;top:.5em;width:12px;height:12px;border-radius:50%;background:var(--acc)}
+ul li b{font-weight:600}
+.new li{font-size:27px}
+
+.foot{position:absolute;left:92px;bottom:64px;font-size:23px;color:var(--muted)}
+.foot .url{display:block;margin-top:8px;font:600 34px/1.2 "Segoe UI",sans-serif;color:var(--text)}
+
+/* Programmfenster wie unter Windows (dunkles Schema) */
+.win{position:absolute;left:820px;top:236px;width:1140px;background:#0f1216;border:1px solid #2b3a33;border-radius:10px;overflow:hidden;
+  box-shadow:0 34px 80px rgba(0,0,0,.5),0 0 0 1px rgba(79,209,165,.06)}
+.bar{height:40px;background:#161a20;border-bottom:1px solid #232a33;display:flex;align-items:center;padding-left:14px;font-size:16px;color:#c9d1d9}
+.bar .ic{width:20px;height:20px;border-radius:5px;background:var(--acc);display:grid;place-items:center;margin-right:10px}
+.bar .ic svg{width:14px;height:14px}
+.bar .ctl{margin-left:auto;display:flex}
+.bar .ctl span{width:54px;height:40px;display:grid;place-items:center;font-size:14px;color:#c9d1d9}
+.win img{display:block;width:1138px}
+
+/* Markierung der Spalte „Eingeübt“ */
+.hl{position:absolute;left:1736px;top:390px;width:98px;height:414px;border:3px solid var(--acc);border-radius:12px;box-shadow:0 0 0 6px rgba(79,209,165,.12)}
+.tag{position:absolute;left:1785px;top:786px;transform:translateX(-50%);white-space:nowrap;font:600 21px/1 "Segoe UI",sans-serif;color:var(--ink);background:var(--acc);border-radius:999px;padding:10px 16px}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="kompass" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="19" fill="none" stroke="#0a1712" stroke-width="3.5"/>
+    <path d="M24 8.5 29.5 24 24 39.5 18.5 24Z" fill="#0a1712" opacity=".35"/>
+    <path d="M24 8.5 29.5 24H18.5Z" fill="#0a1712"/>
+    <circle cx="24" cy="24" r="3" fill="#4fd1a5" stroke="#0a1712" stroke-width="2"/>
+  </symbol>
+</defs></svg>
+
+<div class="left">
+  <div class="brand"><div class="logo"><svg><use href="#kompass"/></svg></div><div class="word">Kaderkompass</div><div class="badge">Version 1.0.2</div></div>
+  <p class="sub">früher „Co-Trainer“ · für Football Manager 27</p>
+
+  <h2>Neu in 1.0.2</h2>
+  <ul class="new">
+    <li><b>Neuer Name:</b> Kaderkompass</li>
+    <li>Einstellungen und Wochenpläne werden <b>automatisch übernommen</b></li>
+  </ul>
+
+  <h2>Neu seit 1.0.1</h2>
+  <ul>
+    <li><b>Läuft mit dem Spiel-Update 27.2.1:</b> Taktik, Scoutinggebiet, Kontostand und Wochenpläne werden wieder gelesen</li>
+    <li><b>Teamanweisungen</b> mit und ohne Ball, dazu die Grundausrichtung</li>
+    <li><b>„Eingeübt“:</b> wie gut deine Startelf die Taktik beherrscht</li>
+    <li>Trainingsplan zieht wenig Eingeübtes vor</li>
+    <li>Deutlich mehr <b>Rollen</b> erkannt</li>
+    <li>Einlesen in rund <b>1 Minute</b> statt 2</li>
+  </ul>
+</div>
+
+<div class="foot">Liest Spielstände nur · kein Internet · kostenlos (MIT)
+  <span class="url">github.com/grimmok/Kaderkompass</span></div>
+
+<div class="win">
+  <div class="bar"><span class="ic"><svg><use href="#kompass"/></svg></span>Kaderkompass · NK Osijek · First League<span class="ctl"><span>&#x2014;</span><span>&#x2610;</span><span>&#x2715;</span></span></div>
+  <img src="taktik-dunkel.png" alt="">
+</div>
+<div class="tag">Neu: Eingeübt</div>
+<div class="hl"></div>
+</body></html>
