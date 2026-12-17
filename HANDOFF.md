@@ -1,6 +1,6 @@
 # Co-Trainer (früher „FM-Scout“) – Übergabe
 
-Stand: 14.11.2026
+Stand: 17.12.2026
 
 ## Ziel
 
@@ -159,6 +159,28 @@ Nutzerdaten:
     - `ankuendigung-1.0.md`: Ankündigungstext (z. B. für den Discord) mit Funktionen, Download-Link, Windows-Schutzhinweis und Plänen.
     - `vorschau-1.0.png` (2000×1125): Vorschaubild, erzeugt aus `vorschau-1.0.html` mit dem Bildschirmfoto `kaderanalyse-hell.png` (Kaderanalyse im hellen Schema, Entwicklermodus). Der Render-Befehl steht in `ankuendigung-1.0.md` und ist geprüft.
     - Gestaltung bewusst eigenständig (Wunsch des Nutzers: nicht zu nah an einer fremden Vorlage, „ohne AI-Slop“): helles Schema, ein gerades Programmfenster mit Windows-Titelleiste, nummerierte Markierungen auf echten Funktionen mit Legende, keine gekippten Kartenstapel, Etiketten oder Glow-Effekte. Ein dunkler erster Entwurf im Stil der Vorlage wurde verworfen.
+
+23. **Version 1.0.1 vorbereitet (17.12.), Branch `version-1.0.1`, noch nicht veröffentlicht.**
+    - **Ländernamen nach dem Spiel-Update:** FM27 wurde am 15./16.12. aktualisiert. In der neuen `lang_db.dat` hat jeder Ländereintrag hinter dem Adjektiv ein weiteres Feld, den Spitznamen (`len Spitzname Flag`, z. B. „Azzurri“). Der alte Leser lieferte deshalb gar keine Ländernamen; das betrifft auch die veröffentlichte `.exe` 1.0.0. `nations._parse_names` versucht jetzt beide Formate und nimmt das, das genau am Frame-Ende aufgeht. Geprüft mit den `lang_db.dat` von 2300, 2400, 2600 und 2700.
+    - Zahlen in der Oberfläche mit Dezimalkomma (`dec()` statt `toFixed`), auch bei den Trainingsbewertungen. Im Entwicklermodus geprüft (Edge ohne Fenster, keine Konsolenfehler).
+    - `build.ps1` sammelt die Lizenzen vor den Tests; `tools/third_party.py` bricht ab, wenn `cotrainer` nicht installiert ist; `about.notices_text` und `openAbout` fangen Fehler ab; `.gitattributes` hält `THIRD_PARTY_LICENSES.txt` auf LF.
+    - **Spielstandformat von 27.2.1 (Build 27.2.1+2536568):** Der Nutzer hat Osijek am selben Spieltag im aktualisierten Spiel neu gespeichert (`Ivan Kurasic – NK Osijek2.fm`). Vier Stellen waren dadurch nicht mehr lesbar, beide Formate werden jetzt gelesen:
+
+      | Daten | bis 27.0.x | 27.2.1 |
+      |---|---|---|
+      | Taktikkopf | `22 44 00 1b 00 <?> 00 <Art>` | `22 44 00 1b 02 00 <?> <Art>` |
+      | Scoutinggebiet (`humans`) | `33 00 <Stufe> <u32> 20 00` | `33 00 <Stufe> <u32> 22 00` |
+      | Kontostand | `ff 00 <i32>` | `ff 00 00 <Datum 4 Byte> <i32>` |
+      | Wochenpläne (`training_man`) | Kennung `0b` | Kennung `0c` |
+
+      Gegenprobe: Die ganze Auswertung von „Osijek“ und „Osijek2“ ist gleich bis auf den Dateinamen und den Namen eines Vereins im Pool (ABECAT → Agro (GO)). Der Kontostand stimmt mit dem Screenshot vom 15.11. überein (6.824.841 €). Das Vorgehen (gleicher Spieltag, alt gegen neu, JSON vergleichen) eignet sich für jedes weitere Spiel-Update.
+    - Ganze Suite: 169 Tests grün (148 schnelle, 21 mit Spielständen). Versionsnummer noch 1.0.0, `.exe` noch nicht neu gebaut.
+24. **fmsave auf 0.18.7 angehoben (17.12., vom Nutzer freigegeben; vorher 0.11.0).** Vergleich beider Versionen:
+    - Ravenna („2 spieltaktik“) und Osijek: alle gemeinsamen Spieler, Verträge, Vereine und Ligen, die `cotrainer/fms.py` übernimmt, sind identisch mit 0.11.0; neu dazu kommen 1 Spieler und 2 bzw. 3 Vereine. Alle 20 Spielstand-Tests grün, gleich schnell.
+    - `Trainertest .fm` (zwei Manager) lässt sich damit öffnen: Albion FC, 41 Spieler, davon 24 erste Mannschaft. **Co-Trainer meldet dort trotzdem „kein Kader“:** `read_summary` nimmt den zweiten Manager („Trainer Test Zwei“), `managed_clubs()` liefert nur den Verein des ersten („Trainer Test“). Offen ist, welcher Manager gelten soll.
+    - Laut Changelog unterstützt erst 0.18.x die Spielversionen 27.2.0 und 27.2.1. „Osijek2“ (27.2.1) wird damit gelesen, siehe Punkt 23.
+    - `Tactic.slots` liefert englische Rollennamen (`in_possession_role`, `out_of_possession_role`), unbekannte als `None`. Keiner widerspricht einer bestätigten Rolle in `ROLE_FP`. Bei Osijek benennt fmsave 11 der 17 unbekannten Rollen. Nichts davon ist in `ROLE_FP` eingetragen, weil die Bestätigung des Nutzers fehlt.
+25. **Konzept „Live-Datenquelle über BepInEx“ (20.11., Cloud-Sitzung):** liegt nur auf `origin/ccr-c4cab4aa-4fxikz` (`docs/konzepte/2026-11-20-live-quelle-bepinex.md`), nicht freigegeben, nichts gebaut. Offene Frage 1 ist beantwortet: FM27 ist ein IL2CPP-Build (`GameAssembly.dll`, `fm_Data/il2cpp_data`).
 
 ## Erkenntnisse zum Spielstand-Format
 
@@ -379,6 +401,13 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 
 ## Nächste Schritte
 
+### Zuerst (Stand 17.12.)
+
+1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
+2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
+3. **Als Nächstes: 1.0.1 veröffentlichen.** 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
+4. Osijek-Rollen vom Nutzer bestätigen lassen (Vorschläge aus fmsave 0.18.7), dann in `ROLE_FP` eintragen.
+
 ### Als Nächstes (Stand 15.11. spät, `main` = Version 1.0.0, Release `v1.0.0` auf GitHub, Repo öffentlich, 150 Tests grün)
 
 1. ~~Veröffentlichen~~ erledigt am 15.11.: Repo öffentlich (Seite, Release und Download ohne Anmeldung geprüft), Ankündigung vom Nutzer gepostet. Aufgeräumt: Sicherungszweige, `refs/original` und Reflog gelöscht, `git gc --prune=now`, Remote-Zweig `teil-4-release` gelöscht.
@@ -388,9 +417,9 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 2. **Rollentest (B.1)** hat Vorrang bei der Dekodierung: bei Osijek sind 17 von 22 Rollen unbekannt, bei „Ravenna 2 spieltaktik“ (5-2-3) 20. Braucht Testspielstände mit der ausgefüllten Rollenliste des Nutzers (Ablauf unter B.1: Taktik kopieren, als „Test 1“ benennen, alle Rollen mit und gegen den Ball ändern, speichern, Liste schicken; am schnellsten in der Editor-Testkarriere).
 3. **Version 1.0.1 (Kleinigkeiten):**
    - Rückmeldungen nach der Ankündigung (Discord, GitHub-Issues; das Repo ist jetzt öffentlich) einsammeln und hier einordnen. Fehlerberichte von anderen Spielern zuerst, sie gehen vor die Punkte unten.
-   - Durchschnitte stehen mit Punkt statt Komma: Trainingswoche („Ø 10.4“), Taktik-Reiter, Tabelle „Was dein Spielstil verlangt“ in der Kaderanalyse („11.5“).
-   - Aus der Durchsicht von Teil 4 zurückgestellt: `build.ps1` erzeugt die Lizenzliste erst nach den Tests (nach einem Paket-Update scheitert der Build an `test_checked_in_notices_match_installed_versions`; bis dahin vorher `.venv\Scripts\python tools\third_party.py` ausführen); `tools/third_party.py` prüft nicht, ob `cotrainer` installiert ist; `about.notices_text` fängt keinen Dekodierfehler, `openAbout` hat kein try/catch.
-   - Nach `.\build.ps1` meldet git `THIRD_PARTY_LICENSES.txt` als geändert, obwohl nur die Zeilenenden abweichen (das Skript schreibt LF, git checkt mit CRLF aus). Abhilfe: `.gitattributes` mit `THIRD_PARTY_LICENSES.txt text eol=lf`.
+   - ~~Durchschnitte~~ erledigt (Punkt 23). Standen mit Punkt statt Komma: Trainingswoche („Ø 10.4“), Taktik-Reiter, Tabelle „Was dein Spielstil verlangt“ in der Kaderanalyse („11.5“).
+   - ~~Zurückgestelltes aus Teil 4~~ erledigt (Punkt 23). War: `build.ps1` erzeugt die Lizenzliste erst nach den Tests (nach einem Paket-Update scheitert der Build an `test_checked_in_notices_match_installed_versions`; bis dahin vorher `.venv\Scripts\python tools\third_party.py` ausführen); `tools/third_party.py` prüft nicht, ob `cotrainer` installiert ist; `about.notices_text` fängt keinen Dekodierfehler, `openAbout` hat kein try/catch.
+   - ~~Zeilenenden~~ erledigt (Punkt 23). Nach `.\build.ps1` meldete git `THIRD_PARTY_LICENSES.txt` als geändert, obwohl nur die Zeilenenden abweichen (das Skript schreibt LF, git checkt mit CRLF aus). Abhilfe: `.gitattributes` mit `THIRD_PARTY_LICENSES.txt text eol=lf`.
    - Release-Ablauf: Version in `pyproject.toml` und `cotrainer/__init__.py` erhöhen, `.\build.ps1`, SHA-256 mit `Get-FileHash dist\Co-Trainer.exe`, `gh release create vX.Y.Z dist\Co-Trainer.exe --notes-file …` (Token wie in Punkt 6). Release-Text von `v1.0.0` als Vorlage: `gh release view v1.0.0`.
 4. **Vom Nutzer zu bestätigen:** siehe A.7 (offen: Konter-/Ballbesitz-Annäherungen der Stil-Codes, Karte → Tendenz bei `sure:false`, Bereiche und Baustellen-Grenze 0,3 gegen „Taktische Effektivität“, ob in „2 spieltaktik“ die 5-2-3-Taktik die Spieltaktik ist, Stufengrenzen der Trainerbewertungen, Name „Co-Trainer“).
 5. **Mögliche Verbesserungen:** Teamanweisungen aus dem Taktikkopf dekodieren (B.3), Zwischenspeicher fürs Einlesen (zurzeit rund zwei Minuten), Wechselchance für frisch gewechselte Spieler (`club_join_date` unklar), Ligen ohne Namen („Wettbewerb 6026“), „Kein Scouting“ (welche Spieler den Mitarbeitern bekannt sind), signierte `.exe` (entfernt den Windows-Schutzhinweis, kostet ein Zertifikat).
