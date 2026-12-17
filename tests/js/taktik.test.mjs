@@ -279,3 +279,25 @@ test('pressingStyle: die Pressinglinie der gelesenen Taktik zählt vor dem Spiel
   assert.equal(T.pressingStyle({}, 'gegenpress', 'pressing'), true);
   assert.equal(T.pressingStyle({}, 'vertical_tikitaka', 'possession'), true);
 });
+
+test('planWindow: aktuelle Spielwoche und die sieben folgenden', () => {
+  const plan = Array.from({length: 20}, (_, i) => [new Date(Date.UTC(2026, 5, 1 + 7 * i)).toISOString().slice(0, 10), 'W' + i]);
+  const w = T.planWindow(plan, '2026-07-08');          // Mi in der Woche ab Mo 06.07. (Index 5)
+  assert.equal(w.start, 5); assert.equal(w.total, 20);
+  assert.deepEqual(w.rows.map(r => r[1]), ['W5', 'W6', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12']);
+  assert.equal(w.current, true);
+});
+test('planWindow: Plan beginnt erst später oder ist fast vorbei', () => {
+  const plan = [['2026-08-03', 'A'], ['2026-08-10', 'B'], ['2026-08-17', 'C']];
+  const fut = T.planWindow(plan, '2026-07-06');
+  assert.equal(fut.start, 0); assert.equal(fut.current, false); assert.equal(fut.rows.length, 3);
+  const end = T.planWindow(plan, '2026-08-12');
+  assert.deepEqual(end.rows.map(r => r[1]), ['B', 'C']); assert.equal(end.current, true);
+  const past = T.planWindow(plan, '2026-12-01');   // Plan längst vorbei: letzte Woche, nicht „aktuell“
+  assert.deepEqual(past.rows.map(r => r[1]), ['C']); assert.equal(past.current, false);
+  assert.equal(T.planWindow([], '2026-07-06').rows.length, 0);
+});
+test('planWindow: andere Länge', () => {
+  const plan = Array.from({length: 10}, (_, i) => [new Date(Date.UTC(2026, 5, 1 + 7 * i)).toISOString().slice(0, 10), 'W' + i]);
+  assert.equal(T.planWindow(plan, '2026-06-01', 4).rows.length, 4);
+});

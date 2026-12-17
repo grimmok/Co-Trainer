@@ -690,7 +690,14 @@ function vTraining(){const an=analyze(),st=STYLES[S.style];
  <div class="grid2"><div class="card"><h2>Trainingsbewertungen</h2>${ratings.length?`<table class="tbl"><thead><tr><th>Spieler</th><th class="num">Vorher</th><th class="num">Aktuell</th><th></th></tr></thead><tbody>
  ${ratings.map(p=>{const t=p.tr;const c=t[1]>=7.25?'good':t[1]>=6.75?'':t[1]>=6.25?'warn':'bad';return`<tr class="click" onclick="openPlayer(${p.id})"><td class="pname">${esc(p.n)}</td><td class="num muted">${t[0]?dec(t[0],2):'–'}</td><td class="num"><b class="${c}">${dec(t[1],2)}</b></td><td>${t[0]&&t[1]>t[0]+.1?'<span class="good">▲</span>':t[0]&&t[1]<t[0]-.1?'<span class="bad">▼</span>':''}</td></tr>`;}).join('')}</tbody></table>
  <p class="note">Ø Team ${dec(avgR,2)}. Spieler unter 6,5 → Gespräch führen oder Intensität/Fokus prüfen.</p>`:'<p class="muted">Noch keine Trainingsbewertungen im Spielstand (z. B. kurz nach Spielbeginn).</p>'}</div>
- <div class="card"><h2>Gespeicherte Wochenpläne</h2>${(DATA.training.weeks||[]).length?(DATA.training.weeks||[]).map((w,i)=>`<h3 style="margin-top:${i?14:0}px">Plan ${i+1}</h3><table class="tbl"><tbody>${w.map(([d,n])=>`<tr><td class="psub">${new Date(d).toLocaleDateString('de-DE')}</td><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`).join(''):'<p class="muted">Keine gespeicherten Wochenpläne gefunden.</p>'}</div></div>`;}
+ <div class="card"><h2>Gespeicherte Wochenpläne</h2>${(DATA.training.weeks||[]).length?(DATA.training.weeks||[]).map(planBlock).join(''):'<p class="muted">Keine gespeicherten Wochenpläne gefunden.</p>'}</div></div>`;}
+/* Gespeicherter Plan: nur die laufende Spielwoche und die sieben folgenden (TAKTIK.planWindow), der ganze Plan eingeklappt */
+const PLAN_WEEKS=8;
+function planRows(rows,cur){return`<table class="tbl"><tbody>${rows.map(([d,n])=>`<tr><td class="psub">${new Date(d).toLocaleDateString('de-DE')}</td><td>${esc(n)}${d===cur?' <span class="pill a">diese Woche</span>':''}</td></tr>`).join('')}</tbody></table>`;}
+function planBlock(w,i){const v=TAKTIK.planWindow(w,DATA.meta.date,PLAN_WEEKS),cur=v.current?w[v.start][0]:null,more=v.total>v.rows.length;
+ return`<h3 style="margin-top:${i?14:0}px">Plan ${i+1}</h3>
+ ${more?`<p class="psub" style="margin:-4px 0 6px">Woche ${v.start+1}–${v.start+v.rows.length} von ${v.total}</p>`:''}${planRows(v.rows,cur)}
+ ${more?`<details style="margin-top:6px"><summary class="psub">Ganzen Plan anzeigen (${v.total} Wochen)</summary>${planRows(w,cur)}</details>`:''}`;}
 /* ---------- Kaderliste ---------- */
 function vSpieler(){const an=analyze();const pos=p=>PK.map((k,i)=>[k,p.pos[i]]).filter(x=>x[1]>=15).sort((a,b)=>b[1]-a[1]).map(x=>PDE[x[0]]).join(', ');
  const start=new Set(an.assign.filter(Boolean).map(x=>x.p.id));

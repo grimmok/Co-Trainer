@@ -221,7 +221,19 @@
     return out;
   }
 
-  const api = {AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
+  /* Gespeicherter Wochenplan (Liste [Montag ISO, Name]): die Woche, in der today liegt, und die n-1 folgenden.
+     Beginnt der Plan erst später, ab seiner ersten Woche; ist er vorbei, nur seine letzte Woche.
+     current: die erste angezeigte Woche ist die laufende. */
+  function planWindow(plan, today, n = 8) {
+    const t = Date.parse(today), wk = 7 * 864e5;
+    let start = 0;
+    for (let i = 0; i < plan.length; i++) if (Date.parse(plan[i][0]) <= t) start = i;
+    const first = plan[start];
+    const current = !!first && Date.parse(first[0]) <= t && t < Date.parse(first[0]) + wk;
+    return {start, total: plan.length, current, rows: plan.slice(start, start + n)};
+  }
+
+  const api = {planWindow, AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
     coachHints, tacticCoachGaps, leadHints};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TAKTIK = api;
