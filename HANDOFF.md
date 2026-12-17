@@ -472,7 +472,8 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 
 1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
-3. ~~1.0.1 veröffentlichen~~ am 17.12. vom Nutzer freigegeben: Release https://github.com/grimmok/Co-Trainer/releases/tag/v1.0.1, `Co-Trainer.exe` 12,3 MB, SHA-256 `5ec959d6a2a851844e27769324188c74995c68b0b58e5908a9fa167466784789`. Vorher geprüft: 216 Tests grün; die gebaute `.exe` mit eigenem `APPDATA` gestartet und Osijek2 über den WebView2-Debugport eingelesen (53 s, 0 unbekannte Rollen, keine Konsolenfehler).
+3. ~~1.0.2 (Umbenennung in Kaderkompass)~~ am 17.12. veröffentlicht: https://github.com/grimmok/Kaderkompass/releases/tag/v1.0.2, `Kaderkompass.exe` SHA-256 `6950923c9fb822720f2ac7d77362fdadd89fbab06e7f56e1e637130c4ed0a6e1`; Übernahme der Einstellungen mit einer Kopie des echten `%APPDATA%\Co-Trainer` geprüft.
+   ~~1.0.1 veröffentlichen~~ am 17.12. vom Nutzer freigegeben: Release https://github.com/grimmok/Co-Trainer/releases/tag/v1.0.1, `Co-Trainer.exe` 12,3 MB, SHA-256 `5ec959d6a2a851844e27769324188c74995c68b0b58e5908a9fa167466784789`. Vorher geprüft: 216 Tests grün; die gebaute `.exe` mit eigenem `APPDATA` gestartet und Osijek2 über den WebView2-Debugport eingelesen (53 s, 0 unbekannte Rollen, keine Konsolenfehler).
 4. ~~Osijek-Rollen~~ erledigt (Punkt 27), alle 22 bestätigt.
 5. Offen und nur mit dem Nutzer lösbar: Reihenfolge der Vertrautheitslisten (Punkt 28, Klärung über ein Spiel mit geänderter Pressingfalle), übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
 
