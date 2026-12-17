@@ -133,17 +133,17 @@
     return {pull: wa.filter(a => !skip(a)), skip: wa.filter(skip)};
   }
 
-  // Eingeübte Taktik (fam: Bereich -> Prozent, aus dem Spielstand). Füllstand wie die Anzeige im Spiel (12 Segmente),
-  // abgeglichen mit dem Screenshot von Osijek; Gegenstück: familiarity.segments.
+  // Eingeübte Taktik (fam: Bereich -> Prozent, aus dem Spielstand). Füllstand wie die Anzeige im Spiel (10 Segmente),
+  // Näherung nach dem Screenshot von Osijek; Gegenstück: familiarity.segments.
   function famSegments(v) {
-    return v === null || v === undefined ? null : Math.min(12, Math.floor(v * 12 / 100) + 2);
+    return v === null || v === undefined ? null : Math.max(0, Math.min(10, Math.floor(2.785 + 0.0722 * v)));
   }
 
-  // Bereiche, die weniger eingeübt sind als der Schnitt (am wenigsten zuerst); ab 10 von 12 Segmenten reicht es.
+  // Bereiche, die weniger eingeübt sind als der Schnitt (am wenigsten zuerst); ab 80 % reicht es.
   function famFocus(fam) {
     const have = AREAS.filter(a => famSegments((fam || {})[a.key]) !== null);
     const mean = have.length ? have.reduce((t, a) => t + fam[a.key], 0) / have.length : 0;
-    return have.filter(a => fam[a.key] < mean - 1e-9 && famSegments(fam[a.key]) < 10).sort((x, y) => fam[x.key] - fam[y.key]);
+    return have.filter(a => fam[a.key] < mean - 1e-9 && fam[a.key] < 80).sort((x, y) => fam[x.key] - fam[y.key]);
   }
 
   // Vorzuziehende Einheiten: erst was wenig eingeübt ist, dann die Baustellen aus den Attributen.

@@ -54,10 +54,10 @@ def test_player_values_unreadable_record():
 
 
 def test_segments_match_screenshot_of_osijek():
-    # Osijek 17.12.2026: Mittel der Startelf und gefüllte Segmente der acht Anzeigen („Taktische Effektivität“)
-    for value, segments in ((3808, 6), (3057, 5), (2924, 5), (1729, 4), (1699, 4), (1609, 3), (1547, 3), (1252, 3)):
+    # Osijek 17.12.2026: Mittel der Startelf und gefüllte Segmente (von 10) der acht Anzeigen („Taktische Effektivität“)
+    for value, segments in ((3808, 5), (3057, 4), (2924, 4), (1729, 4), (1699, 4), (1609, 3), (1547, 3), (1252, 3)):
         assert F.segments(value / 100) == segments
-    assert F.segments(100) == 12
+    assert F.segments(100) == 10
 
 
 def test_team_mean_hides_line_and_trap_while_their_order_is_unconfirmed():

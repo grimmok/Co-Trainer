@@ -817,3 +817,72 @@ def test_tactic_knows_whether_the_team_record_belongs_to_it():
     assert _rv_tactic([(3,), (35, 54)], 356, [fv] * 11, [av] * 11)['played'] is True
     assert _rv_tactic([(3,), (35, 54)], 356, [fv] * 11, [235 << 6 | 51] * 11)['played'] is False    # andere Rolle
     assert _rv_tactic([(3,), (35, 54)], 356, [100 << 6 | 55] * 11, [av] * 11)['played'] is False
+
+
+# ---- Teamanweisungen im Taktikkopf: Bitfelder aus den Stil-Spielständen (Ravenna), Listen aus den Screenshots vom 17.12.
+STYLE_BITS = {
+    'Tiki-Taka': (5, 'd0 50 03 00 08 14 82 22 64 88 00', {
+        'Passspiel': 'Viel kürzer', 'Pass-Aufnahme': 'Pass in den Fuß', 'Spielaufbau-Strategie': 'Durch Pressing spielen',
+        'Flankenstil': 'Flache Flanken', 'Spielaufbau TW': 'Innenverteidiger', 'Spielaufbau TW (Tempo)': 'Schneller',
+        'Abstöße': 'Kurz', 'Tempo': 'Viel geringer', 'Offensives Umschalten': 'Formation halten'}),
+    'Gegenpressing': (4, '80 00 00 00 0a 40 50 22 62 90 00', {
+        'Spielaufbau-Strategie': 'Durch Pressing spielen', 'Spielaufbau TW': 'Innenverteidiger', 'Tempo': 'Viel höher',
+        'Angriffsbreite': 'Enger', 'Offensives Umschalten': 'Konter'}),
+    'Vertikales Tiki-Taka': (4, '88 10 8a 10 0a 10 61 22 64 80 00', {
+        'Passspiel': 'Kürzer', 'Spielaufbau-Strategie': 'Durch Pressing spielen', 'Flankenstil': 'Flache Flanken',
+        'Kreative Freiheit': 'Kreativer spielen', 'Aufbauspiel': 'Zentrum', 'Spielaufbau TW': 'Innenverteidiger',
+        'Abstöße': 'Kurz', 'Tempo': 'Geringer', 'Angriffsbreite': 'Viel enger', 'Offensives Umschalten': 'Konter'}),
+    'Ballbesitzspiel': (5, '88 00 02 00 0a 10 01 22 64 80 00', {
+        'Passspiel': 'Kürzer', 'Spielaufbau-Strategie': 'Durch Pressing spielen', 'Spielaufbau TW': 'Innenverteidiger',
+        'Abstöße': 'Kurz', 'Tempo': 'Geringer'}),
+    'Catenaccio': (2, '04 01 14 00 00 08 61 84 88 66 00', {
+        'Passspiel': 'Vertikaler', 'Spielaufbau-Strategie': 'Pressing umgehen', 'Standards rausholen': 'Ja',
+        'Kreative Freiheit': 'Disziplinierter spielen', 'Spielaufbau TW (Tempo)': 'Langsamer', 'Tempo': 'Geringer',
+        'Angriffsbreite': 'Viel enger', 'Offensives Umschalten': 'Konter'}),
+    'Direktes Kontern': (3, '24 01 00 00 00 84 40 84 04 21 00', {
+        'Passspiel': 'Vertikaler', 'Pass-Aufnahme': 'Pass in die Tiefe', 'Spielaufbau-Strategie': 'Pressing umgehen',
+        'Spielaufbau TW (Tempo)': 'Schneller', 'Tempo': 'Höher', 'Offensives Umschalten': 'Konter'}),
+    'Dynamisches Kontern': (3, '28 20 00 00 00 84 40 44 44 21 00', {
+        'Passspiel': 'Kürzer', 'Pass-Aufnahme': 'Pass in die Tiefe', 'Spielaufbau TW (Tempo)': 'Schneller', 'Tempo': 'Höher',
+        'Offensives Umschalten': 'Konter'}),
+}
+MENTALITY = {2: 'Defensiv', 3: 'Vorsichtig', 4: 'Ausgewogen', 5: 'Kontrolliert'}
+
+
+def _settings(mentality, bits):
+    return bytes(12) + bytes([4, 2, mentality, 7, 2, 3]) + bytes.fromhex(bits) + b'\x00\xff'
+
+
+@pytest.mark.parametrize('style', STYLE_BITS)
+def test_team_instructions_match_style_screenshots(style):
+    mentality, bits, want = STYLE_BITS[style]
+    assert extract.team_instructions(_settings(mentality, bits)) == (MENTALITY[mentality], want)
+
+
+def test_team_instructions_partly_visible_lists():
+    # Langer Hafer und Beton anrühren sind im Bild unten abgeschnitten: nur die sichtbaren Anweisungen prüfen
+    _, lh = extract.team_instructions(_settings(4, '02 03 14 00 00 a0 40 44 80 01 02'))
+    assert lh['Passspiel'] == 'Viel vertikaler' and lh['Flanken'] == 'Früh schlagen' and lh['Abstöße'] == 'Lang'
+    _, ba = extract.team_instructions(_settings(2, '24 03 14 00 04 28 11 84 88 65 02'))
+    assert ba['Pass-Aufnahme'] == 'Pass in die Tiefe' and ba['Spielaufbau TW (Tempo)'] == 'Langsamer'
+
+
+def test_team_instructions_leave_out_what_is_not_proven():
+    assert extract.team_instructions(_settings(7, '00 00 04 00 00 00 08')) == (None, {})   # Stufe 7, einzelnes Bit 2/04
+    assert extract.team_instructions(b'\x00' * 40) == (None, {})                          # anderer Aufbau
+
+
+@pytest.mark.save
+@pytest.mark.parametrize('suffix,style', [(' tiki taka', 'Tiki-Taka'), (' gegenpressing', 'Gegenpressing'),
+                                          (' ball', 'Ballbesitzspiel'), (' catanaccio', 'Catenaccio')])
+def test_ravenna_style_saves_carry_instructions(suffix, style):
+    import glob
+    import os
+    from conftest import DEFAULT_SAVE
+    hits = [p for p in glob.glob(os.path.join(os.path.dirname(DEFAULT_SAVE), 'Haribaert Kachinski – Ravenna*.fm'))
+            if ' '.join(os.path.basename(p)[:-3].split()).endswith('Ravenna' + suffix)]
+    if not hits:
+        pytest.skip('Spielstand fehlt: ' + suffix)
+    frames, offs = extract.read_frames(hits[0])
+    t = extract.pick_tactic(extract.read_tactics(frames, extract.directory(frames, offs)))
+    assert (t['mentality'], t['instructions_ip']) == (MENTALITY[STYLE_BITS[style][0]], STYLE_BITS[style][2])

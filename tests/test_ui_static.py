@@ -55,6 +55,7 @@ FM27_ROLES = {
     ('ip', 'WBL WBR'): 'Flügelverteidiger|Vorgeschobener Flügelverteidiger|Inverser Flügelverteidiger|Spielmachender Flügelverteidiger',
     ('ip', 'DM'): 'Defensiver Mittelfeldspieler|Tiefer Spielmacher|Abkippender Sechser',
     ('ip', 'MC'): 'Zentraler Mittelfeldspieler|Offensiver Mittelfeldspieler|Vorgeschobener Spielmacher|Weiter Achter|Halbraumspieler|Spielmacher',
+    ('ip', 'ML MR'): 'Äußerer Mittelfeldspieler|Flügelspieler|Äußerer Spielmacher|Halbraumflügel',
     ('ip', 'AMC'): 'Offensiver Mittelfeldspieler|Vorgeschobener Spielmacher|Freigeist|Zweiter Stürmer|Halbraumspieler',
     ('ip', 'AML AMR'): 'Flügelspieler|Inverser Außenstürmer|Äußerer Spielmacher|Außenstürmer|Halbraumflügel',
     ('ip', 'ST'): 'Hängende Spitze|Mittelstürmer|Zielspieler|Knipser|Halbraumstürmer|Falsche Neun',
@@ -105,8 +106,8 @@ def test_default_roles_fit_their_position():
     from cotrainer import extract
     roles = ui_roles()
     for pos, (ip, oop) in extract.ROLE_DEFAULT.items():
-        if pos in ('SW', 'ML', 'MR'):
-            continue   # Libero gibt es nicht; die Liste mit Ball für das äußere Mittelfeld fehlt noch
+        if pos == 'SW':
+            continue   # Libero gibt es nicht
         assert pos in roles[ip][1]['ip'], (pos, ip)
         assert pos in roles[oop][1]['oop'], (pos, oop)
 
@@ -115,6 +116,6 @@ def test_builtin_formations_use_roles_of_their_position():
     roles = ui_roles()
     block = HTML.split('const FORMATIONS={')[1].split('\n};')[0]
     for pos, ip, oop in re.findall(r"\['([A-Z]+)',\d+,\d+,'(\w+)','(\w+)'", block):
-        if ip not in ('wcb', 'wm'):   # nur in der Dreierkette / Liste aus dem Spiel fehlt noch
+        if ip != 'wcb':   # nur außen in der Dreierkette, Liste aus dem Spiel fehlt noch
             assert pos in roles[ip][1]['ip'], (pos, ip)
         assert pos in roles[oop][1]['oop'], (pos, oop)

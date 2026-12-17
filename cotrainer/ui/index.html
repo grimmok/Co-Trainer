@@ -208,9 +208,9 @@ R('fr','Freigeist','ip','AMC','Vis Dri OtB','Fla Tec Pas Fir');
 R('ss','Zweiter Stürmer','ip','AMC','OtB Fin Fir','Dri Tec Cmp');
 R('tam','Mitarbeitender Zehner','oop','AMC','Wor Sta Mar','Tck Tea');
 R('oam','Zentraler Umschaltzehner','oop','AMC','OtB Pac Dec','Acc Ant Fir');
-R('w','Flügelspieler','both','AML AMR','Cro Dri Pac','Acc Tec Agi OtB');
-R('iw','Halbraumflügel','ip','AML AMR','Dri Pas OtB','Tec Fir Acc Vis');
-R('wp','Äußerer Spielmacher','ip','AML AMR','Pas Vis Fir','Tec Dec Cmp');
+R('w','Flügelspieler','both','AML AMR ML MR','Cro Dri Pac','Acc Tec Agi OtB','AML AMR');
+R('iw','Halbraumflügel','ip','AML AMR ML MR','Dri Pas OtB','Tec Fir Acc Vis');
+R('wp','Äußerer Spielmacher','ip','AML AMR ML MR','Pas Vis Fir','Tec Dec Cmp');
 R('if','Inverser Außenstürmer','ip','AML AMR','Fin Dri OtB','Acc Tec Cmp Fir');
 R('wf','Außenstürmer','ip','AML AMR','Fin OtB Pac','Acc Dri Cmp');
 R('tw','Mitarbeitender Flügelspieler','oop','AML AMR','Wor Sta Mar','Tck Pos Tea');
@@ -255,6 +255,8 @@ const INSTR={
  'Pressingauslösung:Häufiger':{m:[['OUT','Agg Ant Wor',.5]],need:['Agg','Ant','Wor'],t:'Häufigeres Pressing braucht Aggressivität und Antizipation'},
  'Defensives Umschalten:Gegenpressing':{m:[['OUT','Wor Sta Acc',.5]],need:['Wor','Sta','Nat'],t:'Gegenpressing: Fitness ist entscheidend'}
 };
+// Anweisungen mit Ball aus dem Spielstand als eine Zeile (ohne Ball wird noch nicht gelesen)
+function instrText(){const l=Object.entries(TCFG.instructions_ip||{});return TCFG.source==='Spielstand'&&l.length?`<p class="note"><b>Anweisungen mit Ball:</b> ${l.map(([k,v])=>esc(k+': '+v)).join(' · ')}. Anweisungen ohne Ball werden noch nicht gelesen.</p>`:'';}
 function instrList(){const a=[];for(const[k,v]of Object.entries(TCFG.instructions_ip||{}))a.push(['Mit Ball',k,v]);for(const[k,v]of Object.entries(TCFG.instructions_oop||{}))a.push(['Gegen den Ball',k,v]);return a;}
 
 /* Spielstile: Attributgewichte je Positionsgruppe + Profil für Trainer-/Taktikabgleich */
@@ -566,7 +568,7 @@ function areaCard(an){const A=areas(an),F=focus(an);
   return`<ul class="tips">${TAKTIK.helpFor(a,c,pl,sl,ROLES,AN).map(h=>`<li>${esc(h.text)}${h.kind==='rolle'?` <button class="btn" onclick="applyRole(${c.i},'${a.phase}','${h.role}')">Übernehmen</button>`:h.kind==='transfer'?` <button class="btn" onclick="seeTransfers(${c.i})">Ansehen</button>`:''}</li>`).join('')}</ul>`;};
  const who=a=>a.causers.map(c=>`<div style="margin-bottom:10px"><a onclick="openPlayer(${c.id})"><b>${esc(c.n)}</b></a> <span class="psub">${esc(PDE[c.pos]||c.pos)} · ${esc(c.role)}${c.weak.length?' · schwach: '+c.weak.map(([k,v])=>esc(AN[k]||k)+' '+v).join(', '):''}</span>${help(a,c)}</div>`).join('');
  const fam=TCFG.source==='Spielstand'&&TCFG.fam||null;
- const bar=a=>{const n=TAKTIK.famSegments(fam[a.key]);return n===null?'<span class="dim">–</span>':`<span class="fam" title="${n} von 12 Segmenten">${Array.from({length:12},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;};
+ const bar=a=>{const n=TAKTIK.famSegments(fam[a.key]);return n===null?'<span class="dim">–</span>':`<span class="fam" title="${n} von 10 Segmenten">${Array.from({length:10},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;};
  const cols=fam?4:3;
  return`<div class="card"><h2>Taktische Bereiche</h2><table class="tbl"><thead><tr><th>Bereich</th><th class="num">Ø Attribute</th><th>Einschätzung</th>${fam?'<th>Eingeübt</th>':''}</tr></thead><tbody>
  ${A.map(a=>{const fo=F.has(a.key);return`<tr><td><b>${esc(a.name)}</b><div class="psub">${a.phase==='ip'?'mit Ball':'gegen den Ball'}</div></td><td class="num"><b>${a.avg===null?'–':dec(a.avg)}</b></td><td>${pill(a.band)}${fo&&a.band!=='schwach'?' <span class="pill w">Baustelle</span>':''}</td>${fam?`<td>${bar(a)}</td>`:''}</tr>
@@ -603,7 +605,8 @@ function vTaktik(){const c=DATA.coach||{},an=analyze();const st=STYLES[S.style];
   <div class="row"><label class="f">Formation<select onchange="S.formation=this.value;S.selSlot=null;save();render()">${Object.keys(FORMATIONS).map(k=>`<option ${k===S.formation?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
   <label class="f">Spielstil<select onchange="S.style=this.value;WCACHE.clear();save();render()">${Object.entries(STYLES).map(([k,v])=>`<option value="${k}" ${k===S.style?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
   <label class="f">Gewicht mit Ball: ${S.ipw} %<input type="range" min="0" max="100" step="10" value="${S.ipw}" onchange="S.ipw=+this.value;save();render()"></label></div>
-  <p class="note">${TCFG.source==='Spielstand'?`Aus dem Spielstand gelesen: „${esc(TCFG.name)}“ – Positionen und Rollen mit/gegen den Ball${TCFG.style_name?`, Spielstil „${esc(TCFG.style_name)}“`:''}${TCFG.unknown_roles?` (${TCFG.unknown_roles} Rolle(n) nicht erkannt, mit „?“ markiert – bitte unter Kader-Analyse prüfen)`:''}.${TCFG.chosen_unread?` <span class="warn">Im Spiel ist die Taktik auf Platz ${TCFG.chosen_unread} gewählt, sie konnte aber nicht gelesen werden – gezeigt wird stattdessen „${esc(TCFG.name)}“.</span>`:''}${(TCFG.saved||[]).length>1?` Weitere gespeicherte Taktiken: ${TCFG.saved.filter(n=>n!==TCFG.name).map(esc).join(', ')}.`:''}`:TCFG.source==='Standard'?'Im Spielstand ist keine eigene Taktik gespeichert – es wird eine Standardformation (4-2-3-1) verwendet.':`Taktik aus <code>config.json</code>: „${esc(TCFG.name||'')}“ (im Spielstand ist keine eigene Taktik gespeichert).`} Die Rollen pro Position kannst du unter <a onclick="showSection('kader')">Kaderanalyse</a> per Klick auf die Position ändern.</p>
+  <p class="note">${TCFG.source==='Spielstand'?`Aus dem Spielstand gelesen: „${esc(TCFG.name)}“ – Positionen und Rollen mit/gegen den Ball${TCFG.style_name?`, Spielstil „${esc(TCFG.style_name)}“`:''}${TCFG.mentality?`, Grundausrichtung „${esc(TCFG.mentality)}“`:''}${TCFG.unknown_roles?` (${TCFG.unknown_roles} Rolle(n) nicht erkannt, mit „?“ markiert – bitte unter Kader-Analyse prüfen)`:''}.${TCFG.chosen_unread?` <span class="warn">Im Spiel ist die Taktik auf Platz ${TCFG.chosen_unread} gewählt, sie konnte aber nicht gelesen werden – gezeigt wird stattdessen „${esc(TCFG.name)}“.</span>`:''}${(TCFG.saved||[]).length>1?` Weitere gespeicherte Taktiken: ${TCFG.saved.filter(n=>n!==TCFG.name).map(esc).join(', ')}.`:''}`:TCFG.source==='Standard'?'Im Spielstand ist keine eigene Taktik gespeichert – es wird eine Standardformation (4-2-3-1) verwendet.':`Taktik aus <code>config.json</code>: „${esc(TCFG.name||'')}“ (im Spielstand ist keine eigene Taktik gespeichert).`} Die Rollen pro Position kannst du unter <a onclick="showSection('kader')">Kaderanalyse</a> per Klick auf die Position ändern.</p>
+  ${instrText()}
   <table class="tbl"><thead><tr><th>Position</th><th>Rolle mit Ball</th><th>Rolle gegen den Ball</th><th>Spieler</th></tr></thead><tbody>${lineup(an).map(x=>`<tr><td>${PDE[x.pos]||x.pos}</td><td>${esc((ROLES[x.ip]||{}).name||'?')}</td><td>${esc((ROLES[x.oop]||{}).name||'?')}</td><td>${x.player?esc(x.player.n):'–'}</td></tr>`).join('')}</tbody></table></div>
  ${areaCard(an)}
  ${coachCard(an)}

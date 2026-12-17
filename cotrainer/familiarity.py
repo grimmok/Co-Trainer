@@ -2,7 +2,7 @@
 
 Jeder Spieler führt je Bereich eine Liste „Einstellung -> Vertrautheit“ (0–10000). Welche Einstellungen gerade gelten,
 steht im Satz der Mannschaft in tactics_man, ebenso die elf Startspieler und ihre Rollencodes. Das Mittel der Startelf
-ergibt die acht Anzeigen des Spiels (Osijek, 17.12.2026: alle acht Füllstände getroffen).
+ergibt die acht Anzeigen des Spiels (Osijek, 17.12.2026: Reihenfolge und Farbstufen aller acht Anzeigen passen).
 
 Der Satz folgt der zuletzt gespielten Taktik. Das sind reine Trainingsstände, keine versteckten Attribute.
 """
@@ -81,8 +81,9 @@ def player_values(rec, codes, options):
 
 
 def segments(percent):
-    """Gefüllte Segmente der Anzeige im Spiel (von 12)."""
-    return min(12, int(percent * 12 / 100) + 2)
+    """Gefüllte Segmente der Anzeige im Spiel (von 10). Näherung: eine Gerade durch die acht Werte von Osijek
+    (12–38 %); darüber ist sie nur hochgerechnet. Gegenstück in der Oberfläche: famSegments in taktik.js."""
+    return max(0, min(10, int(2.785 + 0.0722 * percent)))
 
 
 def team_mean(values):

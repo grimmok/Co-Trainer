@@ -249,7 +249,7 @@ test('Geldbeträge werden wie im Spiel abgeschnitten, nicht gerundet (Screenshot
 });
 
 test('famSegments: Füllstand wie die Anzeige im Spiel (Screenshot Osijek 17.12.)', () => {
-  const soll = [[38.1, 6], [30.6, 5], [29.2, 5], [17.3, 4], [17.0, 4], [16.1, 3], [15.5, 3], [12.5, 3], [100, 12]];
+  const soll = [[38.1, 5], [30.6, 4], [29.2, 4], [17.3, 4], [17.0, 4], [16.1, 3], [15.5, 3], [12.5, 3], [100, 10]];
   for (const [v, n] of soll) assert.equal(T.famSegments(v), n);
   assert.equal(T.famSegments(null), null);
 });

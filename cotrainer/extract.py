@@ -512,6 +512,42 @@ def _tactic_entry(t, p):
 TACTIC_HEAD = re.compile(rb'\x22\x44\x00\x1b(?:\x00[\x00-\xff]\x00|\x02\x00[\x00-\xff])([\x00\x02])(.)\x00\x00\x00', re.S)
 
 
+# Einstellungen hinter dem Taktiknamen: 12 × 00 | 04 | ? | Grundausrichtung | 07 02 03 | Bitfeld (10–11 Byte).
+# Je Anweisung ist eines der nebeneinanderliegenden Bits gesetzt. Zugeordnet durch Vergleich der Bitfelder aller zehn
+# Spielstile mit den Anweisungslisten im Spiel (Screenshots 17.12.). Die Anweisungen ohne Ball (ab Byte 7) fehlen noch.
+TACTIC_SETTINGS = re.compile(rb'\x00{12}\x04.(.)\x07\x02\x03(.{7})', re.S)
+MENTALITIES = {2: 'Defensiv', 3: 'Vorsichtig', 4: 'Ausgewogen', 5: 'Kontrolliert'}
+INSTRUCTION_BITS = (          # (Anweisung, Byte, Bitmaske, Wert)
+    ('Passspiel', 0, 0x10, 'Viel kürzer'), ('Passspiel', 0, 0x08, 'Kürzer'),
+    ('Passspiel', 0, 0x04, 'Vertikaler'), ('Passspiel', 0, 0x02, 'Viel vertikaler'),
+    ('Pass-Aufnahme', 0, 0x20, 'Pass in die Tiefe'), ('Pass-Aufnahme', 0, 0x40, 'Pass in den Fuß'),
+    ('Spielaufbau-Strategie', 0, 0x80, 'Durch Pressing spielen'), ('Spielaufbau-Strategie', 1, 0x01, 'Pressing umgehen'),
+    ('Flanken', 1, 0x02, 'Früh schlagen'), ('Flankenstil', 1, 0x10, 'Flache Flanken'),
+    # 2/04 und 2/10 kommen bisher nur gemeinsam vor; welches was bedeutet, ist offen. Deshalb nur zusammen.
+    ('Standards rausholen', 2, 0x14, 'Ja'), ('Kreative Freiheit', 2, 0x14, 'Disziplinierter spielen'),
+    ('Kreative Freiheit', 2, 0x08, 'Kreativer spielen'),
+    ('Aufbauspiel', 2, 0x80, 'Zentrum'), ('Aufbauspiel', 3, 0x01, 'Beide Flügel'),
+    ('Spielaufbau TW', 4, 0x08, 'Innenverteidiger'), ('Spielaufbau TW', 4, 0x10, 'Außenverteidiger'),
+    ('Spielaufbau TW (Tempo)', 5, 0x04, 'Schneller'), ('Spielaufbau TW (Tempo)', 5, 0x08, 'Langsamer'),
+    ('Abstöße', 5, 0x10, 'Kurz'), ('Abstöße', 5, 0x20, 'Lang'),
+    ('Tempo', 5, 0x40, 'Viel höher'), ('Tempo', 5, 0x80, 'Höher'),
+    ('Tempo', 6, 0x01, 'Geringer'), ('Tempo', 6, 0x02, 'Viel geringer'),
+    ('Angriffsbreite', 6, 0x04, 'Viel breiter'), ('Angriffsbreite', 6, 0x10, 'Enger'),
+    ('Angriffsbreite', 6, 0x20, 'Viel enger'),
+    ('Offensives Umschalten', 6, 0x40, 'Konter'), ('Offensives Umschalten', 6, 0x80, 'Formation halten'),
+)
+
+
+def team_instructions(head):
+    """Grundausrichtung (Text oder None) und Anweisungen mit Ball aus den Bytes hinter dem Taktiknamen."""
+    m = TACTIC_SETTINGS.match(head)
+    if not m:
+        return None, {}
+    bits = m.group(2)
+    return (MENTALITIES.get(m.group(1)[0]),
+            {key: value for key, byte, mask, value in INSTRUCTION_BITS if bits[byte] & mask == mask})
+
+
 def active_index(t, first_head):
     """Index der aktiven Taktik: die 6 Byte vor dem ersten Taktikkopf sind <u32 Index> <u16 Index+1>."""
     if first_head < 6:
@@ -593,6 +629,7 @@ def read_tactics(frames, names):
                 if s0 + sl + 4 == p:
                     style_name = t[s0:s0 + sl].decode('utf-8', 'replace')
                     style_code = t[s0 + sl:p].decode('latin-1')
+        mentality, instructions = team_instructions(t[m.end() + ln:m.end() + ln + 40])
         ents = []
         while p != -1 and len(ents) < 22:
             e = _tactic_entry(t, p)
@@ -628,7 +665,8 @@ def read_tactics(frames, names):
             slots.append([a['pos'], x, y, ip[0] if ip else d_ip, oop[0] if oop else d_oop,
                           ip[1] if ip else '?', oop[1] if oop else '?', b['pos']])
         out.append(dict(name=name, slots=slots, unknown=unknown, style_name=style_name, style_code=style_code,
-                        slot=slot, chosen=slot == chosen, active_slot=chosen, played=played))
+                        slot=slot, chosen=slot == chosen, active_slot=chosen, played=played,
+                        mentality=mentality, instructions_ip=instructions))
     return out
 
 
@@ -1370,6 +1408,11 @@ def _analyse(save, frames, names, cfg, progress):
         st = pick_tactic(saved)
         tactic.update(name=st['name'], slots=st['slots'], source='Spielstand', unknown_roles=st['unknown'],
                       saved=list(dict.fromkeys(x['name'] for x in saved)))
+        if st['mentality']:
+            tactic['mentality'] = st['mentality']
+        if st['instructions_ip']:
+            tactic['instructions_ip'] = st['instructions_ip']
+        log('Teamanweisungen mit Ball:', st['mentality'], st['instructions_ip'])
         fam = read_familiarity(frames, names, fd.spans) if fd is not None and st['played'] else None
         if fam:
             tactic['fam'] = fam

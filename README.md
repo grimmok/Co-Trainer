@@ -44,7 +44,7 @@ Das Einlesen dauert je nach Spielstand rund eine Minute.
 
 - Nur Windows, nur Deutsch, nur Football Manager 27.
 - Noch nicht alle Rollen sind bekannt. Unbekannte Rollen erscheinen mit „?“ und einer Standardrolle; du kannst die Rolle in der Kaderanalyse selbst wählen.
-- Teamanweisungen werden noch nicht aus dem Spielstand gelesen.
+- Teamanweisungen ohne Ball werden noch nicht aus dem Spielstand gelesen.
 - Co-Trainer braucht einen Verein: Bei Managern ohne Verein und bei reinen Nationaltrainer-Karrieren gibt es keinen Kader, und Co-Trainer sagt das. Bei mehreren menschlichen Managern zeigt es den Verein des ersten.
 - Wechselchance und Marktwert sind eigene Schätzungen, keine Werte aus dem Spiel.
 
