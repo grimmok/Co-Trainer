@@ -1,4 +1,4 @@
-# Co-Trainer (früher „FM-Scout“) – Übergabe
+# Kaderkompass (früher „Co-Trainer“ und „FM-Scout“) – Übergabe
 
 Stand: 17.12.2026
 
@@ -33,7 +33,7 @@ Die Seite soll:
 | `cotrainer/app.py`, `cotrainer/__main__.py` | Fenster (pywebview, Edge WebView2). Start: `python -m cotrainer`. |
 | `cotrainer/ui/index.html` | Oberfläche (Vanilla JS): geführter Start in drei Schritten, Ergebnis mit ein-/ausblendbaren Bereichen, hell/dunkel. |
 | `cotrainer/familiarity.py` | Eingeübte Taktik (im Spiel „Taktische Effektivität“) aus Mannschaftssatz und Spielerdatensätzen. |
-| `tests/` | 216 Tests (pytest); 28 davon brauchen echte Spielstände (Marke `save`). |
+| `tests/` | 223 Tests (pytest); 28 davon brauchen echte Spielstände (Marke `save`). |
 | `build.ps1` | Führt die Tests aus und baut `dist\Co-Trainer.exe` (PyInstaller, eine Datei). |
 | `pyproject.toml` | Paketdaten und Abhängigkeiten (`zstandard`, `pywebview`; Entwicklung: `pytest`, `pyinstaller`). Python ≥ 3.12 in `.venv`. |
 | `config.json` | Nur noch Entwicklerhilfe für Kontrollläufe in der Konsole (Trainerprofil und Taktik pro Verein aus Screenshots). Das Programm benutzt sie nicht. |
@@ -222,6 +222,22 @@ Nutzerdaten:
     - **Training:** Ob Pressing-Einheiten Vorrang haben, entscheidet die gelesene Pressinglinie, solange im Programm der Stil des Spielstands gewählt ist (`pressingStyle` in `taktik.js`).
     - Nie vorgekommen und deshalb nicht angezeigt: „Breiter“, „Viel höher/tiefer“ bei der Defensivlinie, „Viel seltener“ beim Pressing, Pressingfalle innen, Grundausrichtung 1, 6 und 7 sowie Bit 2/04 und 2/10 einzeln. 8/20 und 9/80 kommen nur gemeinsam vor (eines davon ist „TW an kurzem Abspiel hindern“). Nicht zugeordnet: Bits 1/40, 2/01, 2/02, 4/02, 4/04, 9/04, 9/08, 9/40.
     - **Rollenlisten:** äußeres Mittelfeld mit Ball ergänzt (Flügelspieler, Äußerer Spielmacher, Halbraumflügel). Der mittlere Innenverteidiger der Dreierkette hat dieselben Listen wie sonst; ob die äußeren „Halbraumverteidiger“ bieten, ist offen.
+
+30. **Release-Unterlagen 1.0.2 und Discord (17.12. spät).**
+    - `docs/release/vorschau-1.0.2.png` (2000×1125, dunkles Grün, Kompass-Symbol, Ausschnitt „Taktische Bereiche“ mit markierter Spalte „Eingeübt“), erzeugt aus `vorschau-1.0.2.html` mit dem Bildschirmfoto `taktik-dunkel.png` (Osijek, Entwicklermodus, Skalierung 2). Rendern wie bei 1.0 mit Edge (`--headless=new --window-size=2000,1125 --screenshot=…`). Eingecheckt und gepusht (`1622bc2`).
+    - `docs/release/ankuendigung-1.0.2.md`: zwei Texte nach den Regeln des Discord-Servers (Screenshot des Nutzers): **ein Thread pro Mod** im Modding-Forum (Vorstellung, Feedback, „So kannst du helfen“; kein Download-Link, nur Verweis auf #downloads) und ein **Beitrag in #downloads** (ein aktiver Beitrag pro Mod; bei jedem Update den alten löschen und neu posten, dort auf den Thread verweisen). Der Beitrag zu 1.0 existiert nicht mehr. Beide unter 2.000 Zeichen.
+
+31. **Suche in den Transfervorschlägen (17.12. spät, Zweig `transfer-suche`).**
+    - Suchfeld nach Name, Verein, Liga und Nation; Logik in `cotrainer/ui/suche.js` (`SUCHE.searchPool`, Tests in `tests/js/suche.test.mjs`), in `build.ps1` eingepackt (statischer Test prüft, dass jedes eingebundene Skript außer `dev.js` mitgeht).
+    - Ohne Rücksicht auf Akzente und Groß-/Kleinschreibung, auch für Buchstaben ohne Unicode-Zerlegung (Đ, ø, ł, ß …). Mehrere Wörter müssen alle passen, auch über Felder hinweg; „vereinslos“ findet Vereinslose; Namenstreffer stehen oben.
+    - Gesucht wird im ganzen Transferpool (bei Osijek 7.785 Spieler). Position, Alter, Wechselchance und die übrigen Filter gelten beim Suchen nicht und werden abgeschwächt angezeigt. Spoilerschutz bleibt (Stufe „Aus“: nur `vis`), ebenso das Scoutinggebiet. Die Suche wird nicht gespeichert (`W.q`) und beim Sprung über „Kandidaten“ geleert.
+    - Auf den vollen Stufen bekommt jeder Treffer den Platz, auf dem er am besten passt (Position vor Eignung); bringt er keine Verbesserung, steht in „+ zur Startelf“ ein Strich.
+    - Spieler des eigenen Vereins findet die Suche nicht (nicht im Pool); der Hinweis bei null Treffern erklärt, worin gesucht wird.
+    - Zurückgestellt: Suche in der ganzen Spieldatenbank (Daten nach dem Einlesen in Python halten, neue API-Methode, Spoilerschutz je Spieler neu klären).
+
+32. **Gespeicherte Wochenpläne: nur acht Wochen (17.12. spät, Zweig `transfer-suche`).**
+    - Ein Saisonplan hatte bis zu 66 Zeilen. Jetzt: die Woche, in der das Spieldatum liegt (Markierung „diese Woche“), und die sieben folgenden, darüber „Woche 6–13 von 66“; der ganze Plan eingeklappt darunter. Beginnt ein Plan später, ab seiner ersten Woche; ist er vorbei, nur seine letzte. `TAKTIK.planWindow` (Tests in `tests/js/taktik.test.mjs`), Anzeige `planBlock` in `index.html` (`PLAN_WEEKS=8`).
+    - Geprüft mit Osijek (Spielstand 06.07.2026): Plan 1 zeigt 8 von 66, Plan 2 die restlichen 7 von 12. Ganze Suite: 223 Tests grün.
 
 ## Erkenntnisse zum Spielstand-Format
 
@@ -468,14 +484,22 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 
 ## Nächste Schritte
 
-### Zuerst (Stand 17.12.)
+### Zuerst (Stand 17.12. spät)
 
 1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
 3. ~~1.0.2 (Umbenennung in Kaderkompass)~~ am 17.12. veröffentlicht: https://github.com/grimmok/Kaderkompass/releases/tag/v1.0.2, `Kaderkompass.exe` SHA-256 `6950923c9fb822720f2ac7d77362fdadd89fbab06e7f56e1e637130c4ed0a6e1`; Übernahme der Einstellungen mit einer Kopie des echten `%APPDATA%\Co-Trainer` geprüft.
    ~~1.0.1 veröffentlichen~~ am 17.12. vom Nutzer freigegeben: Release https://github.com/grimmok/Co-Trainer/releases/tag/v1.0.1, `Co-Trainer.exe` 12,3 MB, SHA-256 `5ec959d6a2a851844e27769324188c74995c68b0b58e5908a9fa167466784789`. Vorher geprüft: 216 Tests grün; die gebaute `.exe` mit eigenem `APPDATA` gestartet und Osijek2 über den WebView2-Debugport eingelesen (53 s, 0 unbekannte Rollen, keine Konsolenfehler).
 4. ~~Osijek-Rollen~~ erledigt (Punkt 27), alle 22 bestätigt.
-5. Offen und nur mit dem Nutzer lösbar: Reihenfolge der Vertrautheitslisten (Punkt 28, Klärung über ein Spiel mit geänderter Pressingfalle), übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
+5. Offen und nur mit dem Nutzer lösbar: Reihenfolge der Vertrautheitslisten (Punkt 28, Klärung über ein Spiel mit geänderter Pressingfalle), übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support (im Anfragetext `grimmok/Co-Trainer` durch `grimmok/Kaderkompass` ersetzen; die Commit-IDs bleiben).
+6. **Version 1.0.3 (Suche und acht Wochen, Punkte 31 und 32).** Stand: Zweig `transfer-suche` mit `522d6a0` und `48a6fba`, nicht in `main`, nicht gepusht. Ablauf, jeder Schritt mit Zustimmung des Nutzers:
+   1. Der Nutzer probiert beides im Programm aus (`.venv\Scripts\python -m cotrainer`): Suche auf allen drei Informationsstufen, Wochenpläne mit seinem aktuellen Spielstand.
+   2. Zweig in `main` übernehmen (vorspulen), Version in `pyproject.toml` und `cotrainer/__init__.py` auf 1.0.3.
+   3. `.\build.ps1` → `dist\Kaderkompass.exe` (der Dateiname ist seit 1.0.2 nicht mehr `Co-Trainer.exe`). Die `.exe` mit eigenem `APPDATA` über den WebView2-Debugport prüfen (Skripte `exe.mjs`/`exe2.mjs` im Scratchpad; ggf. neu schreiben): Version, Einlesen, Suchfeld, Wochenpläne, keine Konsolenfehler, Spielstand unverändert.
+   4. Pushen, `gh release create v1.0.3 dist\Kaderkompass.exe` mit Hash, Download nachprüfen.
+   5. Discord: alten Beitrag in #downloads löschen, neuen posten (Vorlage Punkt 30, „Neu“-Liste anpassen); im Thread kurz auf das Update hinweisen.
+7. **Discord (Nutzer):** Thread im Modding-Forum und Beitrag in #downloads nach `docs/release/ankuendigung-1.0.2.md` anlegen, falls noch nicht geschehen. Danach Rückmeldungen aus Thread und GitHub-Issues hier einordnen; Fehlerberichte anderer Spieler gehen vor alles andere. Rollen mit „?“ aus Screenshots anderer Spieler nur eintragen, wenn die Rolle eindeutig zu sehen ist (Regel in CLAUDE.md).
+8. **Tests schneller:** Die Teile mit echten Spielständen laufen parallel in fünf Teilen rund 1,5 Minuten; der längste ist `tests/test_extract.py -m save -k "not osijek"` (20 Tests). Den beim nächsten Mal weiter aufteilen.
 
 ### Als Nächstes (Stand 15.11. spät, vor 1.0.1; Punkte 2 und 5 sind teilweise überholt, es gilt „Zuerst“)
 
