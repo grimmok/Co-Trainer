@@ -194,7 +194,7 @@ Nutzerdaten:
     - Ganze Suite: 179 Tests grün.
 
 27. **Rollen, Finanzen und „Taktische Effektivität“ mit Screenshots abgeglichen (17.12., Ordner `Pictures\fm tool` und `Rollen`).**
-    - **Osijek:** 21 von 22 Rollen erkannt (vorher 5). 14 neue Fingerabdrücke in `ROLE_FP`. Offen: Rolle mit Ball am rechten Flügel (Dolček, `('ip', 5, ((7,), (27,), (43,), (45,), (49,), (55,)))`), auf keinem Bild zu sehen.
+    - **Osijek:** alle 22 Rollen erkannt (vorher 5). 15 neue Fingerabdrücke in `ROLE_FP`. Die Rolle mit Ball am rechten Flügel (Dolček) ist auf keinem Bild zu sehen; der Nutzer hat sie genannt: Außenstürmer.
     - **Fehler behoben:** „Defensiver Mittelfeldspieler“ und „Abschirmender Sechser“ gegen den Ball waren in `ROLE_FP` vertauscht, auch bei Ravenna. Belege: Screenshots (Petrusenko As6, Vrbančić DM) und fmsave (Bit 47 = „Defensive Midfielder“). Die Angabe in Punkt 25, fmsave widerspreche keiner bestätigten Rolle, war deshalb falsch.
     - **Rollenlisten:** Namen und Auswahl je Position und Phase entsprechen jetzt FM27 (`FM27_ROLES` in `tests/test_ui_static.py`, abgeschrieben). Entfallen: Box-to-Box und „Kanal-Stürmer“; „Freie Rolle“ heißt „Freigeist“. Gegen den Ball richtet sich die Auswahl nach der Position gegen den Ball (`opos`, `s.op`). Die Schlüsselattribute sind weiterhin eigene Einschätzungen, nur „Ausweichender Umschaltstürmer“ stammt aus dem Spiel. Auf den Bildern stehen sie auch für die elf gerade gewählten Rollen und könnten übernommen werden (ändert die Bewertungen).
     - Noch ohne Liste aus dem Spiel: äußeres Mittelfeld mit Ball, Dreierkette (Halbraumverteidiger).
@@ -426,7 +426,7 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
 3. **1.0.1 veröffentlichen, sobald der Nutzer zustimmt** (17.12.: erst die offenen Punkte). 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
-4. ~~Osijek-Rollen~~ bis auf eine erledigt (Punkt 27): Rolle mit Ball des rechten Flügelspielers (Dolček) erfragen und eintragen.
+4. ~~Osijek-Rollen~~ erledigt (Punkt 27), alle 22 bestätigt.
 5. Offen und nur mit dem Nutzer lösbar: Teamanweisungen und übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
 
 ### Als Nächstes (Stand 15.11. spät, `main` = Version 1.0.0, Release `v1.0.0` auf GitHub, Repo öffentlich, 150 Tests grün)

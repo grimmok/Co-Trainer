@@ -602,11 +602,11 @@ def test_club_finances_balance_old_and_27_2(neu):
 @pytest.mark.save
 def test_osijek_27_2_1_reads_tactic_scouting_and_balance(osijek_27_2_save):
     data = extract.analyse(osijek_27_2_save)
-    # Rollen aus den Screenshots vom 17.12.; nur die Rolle mit Ball am rechten Flügel ist noch unbekannt
+    # Rollen aus den Screenshots vom 17.12.; die Rolle mit Ball am rechten Flügel hat der Nutzer genannt
     abbr = {(s[0], s[1]): (s[5], s[6]) for s in data['tactic']['slots']}
     assert abbr == {('GK', 50): ('TW', 'TW'), ('DR', 86): ('AV', 'AV'), ('DC', 64): ('IV', 'IV'), ('DC', 36): ('IV', 'IV'),
                     ('DL', 14): ('FV', 'AV'), ('DM', 50): ('DM', 'As6'), ('MC', 70): ('Spm', 'DM'), ('MC', 30): ('ZM', 'MaMS'),
-                    ('AMR', 85): ('?', 'ÄMF'), ('AML', 15): ('FL', 'ÄMF'), ('ST', 50): ('MS', 'AUS')}
+                    ('AMR', 85): ('AS', 'ÄMF'), ('AML', 15): ('FL', 'ÄMF'), ('ST', 50): ('MS', 'AUS')}
     m = data['meta']
     assert m['source'] == 'fmsave' and m['club'] == 'NK Osijek' and len(data['squad']) >= 20
     assert m['scout_area'] == 7 and m['finances']['balance'] > 0
@@ -736,6 +736,7 @@ def test_osijek_roles_confirmed_by_screenshots():
     assert fp[('ip', 2, ((3,), (35, 54)))][1] == 'FV'
     assert fp[('ip', 2, ((3,), (34, 54)))][1] == 'AV'
     assert fp[('oop', 42, ((45,), (55,)))][1] == 'AUS'
+    assert fp[('ip', 5, ((7,), (27,), (43,), (45,), (49,), (55,)))][1] == 'AS'   # Dolček, vom Nutzer genannt
 
 
 def test_unknown_role_gets_default_of_its_own_phase_position():
