@@ -29,7 +29,8 @@ Die Seite soll:
 | `cotrainer/api.py` | Brücke Oberfläche ↔ Python (Klasse `Api`). Das Einlesen läuft in einem Thread und meldet sich über `CT.onProgress`, `CT.onResult`, `CT.onError`. |
 | `cotrainer/app.py`, `cotrainer/__main__.py` | Fenster (pywebview, Edge WebView2). Start: `python -m cotrainer`. |
 | `cotrainer/ui/index.html` | Oberfläche (Vanilla JS): geführter Start in drei Schritten, Ergebnis mit ein-/ausblendbaren Bereichen, hell/dunkel. |
-| `tests/` | 185 Tests (pytest); 21 davon brauchen echte Spielstände (Marke `save`). |
+| `cotrainer/familiarity.py` | Eingeübte Taktik (im Spiel „Taktische Effektivität“) aus Mannschaftssatz und Spielerdatensätzen. |
+| `tests/` | 199 Tests (pytest); 23 davon brauchen echte Spielstände (Marke `save`). |
 | `build.ps1` | Führt die Tests aus und baut `dist\Co-Trainer.exe` (PyInstaller, eine Datei). |
 | `pyproject.toml` | Paketdaten und Abhängigkeiten (`zstandard`, `pywebview`; Entwicklung: `pytest`, `pyinstaller`). Python ≥ 3.12 in `.venv`. |
 | `config.json` | Nur noch Entwicklerhilfe für Kontrollläufe in der Konsole (Trainerprofil und Taktik pro Verein aus Screenshots). Das Programm benutzt sie nicht. |
@@ -200,7 +201,14 @@ Nutzerdaten:
     - Noch ohne Liste aus dem Spiel: äußeres Mittelfeld mit Ball, Dreierkette (Halbraumverteidiger).
     - **Fingerabdrücke:** Spieleranweisungen stehen mit in den Unterblöcken, dieselbe Rolle hat also mehrere Fingerabdrücke (Innenverteidiger, Flügelspieler, Äußerer Mittelfeldspieler). Der letzte Unterblock enthält oft Rolle + Ausrichtung (53–55): mit Ball 32 TW, 33 IV, 34 AV, 35 FV, 36 DM, 37 ZM, 39 FL, 43 MS; gegen den Ball 41–43 AV/PrAV/AbAV, 47 DM, 50 As6 in der Reihenfolge der Liste im Spiel. Noch nicht zum Erkennen benutzt.
     - **Finanzen bestätigt:** Transferbudget 499.998 €, garantiertes Mindestbudget nächste Saison 6.908.975 € (Spiel: 6,9 Mio. €), Gehaltskosten 2,37 Mio. €. FM27 schneidet Beträge ab, statt zu runden; `money()` macht das jetzt auch.
-    - **„Taktische Effektivität“ misst etwas anderes:** Das Spiel zeigt, wie gut die Taktik eingeübt ist (von 12 Segmenten ungefähr: Formation mit Ball 6, Chancen kreieren 5, Formation ohne Ball 5, Spielaufbau und Pressingintensität 4–5, Passstil, Pressinglinie und Pressingfalle 3). Co-Trainer bewertet die Attribute der Spieler und nannte Formation ohne Ball, Spielaufbau und Formation mit Ball als Baustellen. Die Grenze 0,3 lässt sich damit nicht bestätigen; ein Hinweis steht in der Taktikansicht. Für den Trainingsplan wären die Werte aus dem Spiel besser, sie sind im Spielstand noch nicht gefunden.
+    - **„Taktische Effektivität“ misst etwas anderes:** Das Spiel zeigt, wie gut die Taktik eingeübt ist (von 12 Segmenten ungefähr: Formation mit Ball 6, Chancen kreieren 5, Formation ohne Ball 5, Spielaufbau und Pressingintensität 4–5, Passstil, Pressinglinie und Pressingfalle 3). Co-Trainer bewertet die Attribute der Spieler und nannte Formation ohne Ball, Spielaufbau und Formation mit Ball als Baustellen. Die Grenze 0,3 lässt sich damit nicht bestätigen; ein Hinweis steht in der Taktikansicht. Die Werte aus dem Spiel sind inzwischen gefunden (Punkt 28).
+28. **Eingeübte Taktik gefunden, Rollencodes der Mannschaften, Trainingsplan (17.12.).** Aufbau siehe „Taktik (`tactics_man`)“, „Mannschaftssatz“.
+    - **Eingeübte Taktik:** Das Mittel der elf Startspieler trifft bei Osijek alle acht Füllstände des Screenshots (Formel: Segmente = Prozent × 12 / 100 abgerundet + 2; belegt für 12–38 %, darüber hochgerechnet). Anzeige in „Taktische Bereiche“, Spalte „Eingeübt“.
+    - **Unbestätigt:** ob Liste 4 die Pressinglinie und Liste 6 die Pressingfalle ist oder umgekehrt (bei Osijek beide 3 Segmente). Solange zeigt das Programm beide nur, wenn sie auf derselben Stufe stehen (`team_mean`). Klärung: Screenshot der „Taktischen Effektivität“ einer Mannschaft, bei der sich beide unterscheiden.
+    - **Der Satz folgt der zuletzt gespielten Taktik.** Passt er nicht zu Positionen und Rollen der gewählten (`played`), gibt es keine Werte (z. B. „Ravenna 2 spieltaktik“). Ein reiner Stilwechsel ohne Spiel ist nicht erkennbar.
+    - **Trainingsplan:** Vorgezogen werden zuerst Bereiche, die weniger eingeübt sind als der Schnitt (`famFocus`), danach die Baustellen aus den Attributen. Ohne Werte bleibt alles wie vorher.
+    - **Rollen:** `ROLE_CODES` ergänzt unbekannte Rollen aus dem Mannschaftssatz, aber nur mit bestätigten Rollen und nur, wenn der Satz zur Taktik passt. Damit stören Spieleranweisungen die Erkennung nicht mehr. Inverser Flügelverteidiger und Inverser Außenverteidiger unterscheiden sich nur im Nachspann (`ROLE_FP_TRAIL`); Ravennas RV heißt deshalb jetzt richtig „Inverser Flügelverteidiger“ (so stand er auch in `config.json` aus den Screenshots).
+    - **Trainingswoche** ragte bei Fenstern unter rund 1.200 px rechts heraus; jetzt stehen dort vier Tage nebeneinander.
 
 ## Erkenntnisse zum Spielstand-Format
 
@@ -282,6 +290,32 @@ Danach folgen **22 Slot-Einträge**, abwechselnd mit Ball und gegen den Ball:
   - Gleiche Rollen an verschiedenen Positionen ergeben identische Daten.
   - Bestätigt per Screenshot: ST mit Ball = Halbraumstürmer, gegen den Ball = Mittelstürmer.
 - Eine Role-ID wie in `lang_db` (1800–1884) steht nicht direkt in den Daten.
+
+**Mannschaftssatz** (weiter hinten im selben Abschnitt, je Mannschaft einer; die eigene Nummer steht als u32 ab Byte 19 des Abschnitts):
+
+```
+Nummer u32 | 00 | u32 | 03 x x | 11 × (05 Code u16) mit Ball | 03 x x | 11 × (05 Code u16) gegen den Ball
+| 26 × (Spielerindex + 1) u32 | 26 Byte | 4 Byte | 12 Byte | 5 Byte | 6 Byte Einstellungen | u8 | 4 × 00
+```
+
+- Code >> 6 = Rolle (`ROLE_CODES`), Code & 63 = Position (`POS6`).
+- Die sechs Einstellungen (je 1–20) sind die Schlüssel in den sechs Vertrautheitslisten der Spieler. Osijek (Flügelspiel): 8, 20, 1, 19, 10, 16; Ravenna (letztes Spiel): 19, 17, 10, 4, 20, 10.
+- **Spielerdatensatz in `game_db`:** `n u32`, n × (05 Rollencode u16, 12 Byte, Wert u32), direkt danach sechs Listen `n u32`, n × (Einstellung u8, Wert u32). Werte 0–10000. Reihenfolge: Passstil, Chancen kreieren, Spielaufbau, (Pressinglinie), Pressingintensität, (Pressingfalle). Spieler fremder Vereine haben sie oft nicht.
+
+**Teamanweisungen im Taktikkopf** (nur teilweise entschlüsselt): nach dem Namen 12 × `00`, dann `04 | b1 | Mentalität | 07 02 03 | Bitfeld (10–11 Byte) | 00 00 ff`. Mentalität 1–7, bestätigt ist nur 4 = „Ausgewogen“. Voreinstellungen je Stil (b1, Mentalität, Bitfeld):
+
+| Stil | b1 | Ment. | Bitfeld |
+|---|---|---|---|
+| Tiki-Taka | 2 | 5 | `d0 50 03 00 08 14 82 22 64 88 00` |
+| Gegenpressing | 1 | 4 | `80 00 00 00 0a 40 50 22 62 90 00` |
+| Vertikales Tiki-Taka | 3 | 4 | `88 10 8a 10 0a 10 61 22 64 80 00` |
+| Ballbesitz | 2 | 5 | `88 00 02 00 0a 10 01 22 64 80 00` |
+| Beton anrühren | 1 | 2 | `24 03 14 00 04 28 11 84 88 65 02` |
+| Catenaccio | 1 | 2 | `04 01 14 00 00 08 61 84 88 66 00` |
+| Direktes Kontern | 2 | 3 | `24 01 00 00 00 84 40 84 04 21 00` |
+| Dynamisches Kontern | 2 | 3 | `28 20 00 00 00 84 40 44 44 21 00` |
+| Langer Hafer | 2 | 4 | `02 03 14 00 00 a0 40 44 80 01 02` |
+| Flügelspiel (Osijek) | 2 | 4 | `02 02 00 11 10 84 44 44 42 20 02` |
 
 ### Sonstiges
 
@@ -427,7 +461,7 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
 3. **1.0.1 veröffentlichen, sobald der Nutzer zustimmt** (17.12.: erst die offenen Punkte). 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
 4. ~~Osijek-Rollen~~ erledigt (Punkt 27), alle 22 bestätigt.
-5. Offen und nur mit dem Nutzer lösbar: Teamanweisungen und übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
+5. Offen und nur mit dem Nutzer lösbar: Teamanweisungen (je Stil ein Screenshot der Anweisungsliste aus der Stil-Auswahl reicht, die Bitfelder stehen oben), Pressinglinie/Pressingfalle (ein Screenshot der „Taktischen Effektivität“ von Ravenna), übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
 
 ### Als Nächstes (Stand 15.11. spät, `main` = Version 1.0.0, Release `v1.0.0` auf GitHub, Repo öffentlich, 150 Tests grün)
 
@@ -513,7 +547,7 @@ Der Nutzer hat jetzt den **Ingame-Editor** (muss beim Anlegen eines Spielstands 
 3. Teamanweisungen aus dem Kopf der Taktik dekodieren (Stil-Code ist erledigt). Aufbau nach dem Namen: 12×`00`, 16 Byte Einstellungen, `00 00 ff`, `len u32`, Stilname, Code4. Bisher gesehen:
    - „Taktik“ (Gegenpressing): `04 01 04 07 02 03 80 00 00 00 0a 40 50 22 62 90`
    - „4-1-1-3-1 … Tiki-Taka“: `04 03 04 07 02 03 88 10 8a 10 0a 10 61 22 64 80`
-   - Wirkt bitgepackt. Zum Dekodieren: Kopie einer Taktik, jeweils **eine** Anweisung ändern, speichern, vergleichen.
+   - Bitgepackt; Vergleich aller Stile siehe „Teamanweisungen im Taktikkopf“. Billigster Weg: je Stil ein Screenshot der Anweisungsliste. Sonst Kopie einer Taktik, jeweils **eine** Anweisung ändern, speichern, vergleichen.
 4. Kaderfilter für die erste Mannschaft über `squad_status` aus fmsave; fehlende Spieler (Otávio, Zagré, Ilari, Vinícius) und Leihspieler sind mit fmsave gelöst.
 5. ~~Spielstandwahl~~, ~~Scoutinggebiet~~, ~~Persönlichkeitsreihenfolge~~, ~~Trainerbewertungen~~ erledigt (10.11.).
 6. Verhandlungsgeschick und Taktische Kenntnisse des Managers zuordnen (Attribute 7 und 23 im Staff-Block, per Editor-Test mit zwei verschiedenen Werten).

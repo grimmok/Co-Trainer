@@ -600,8 +600,8 @@ def test_club_finances_balance_old_and_27_2(neu):
 
 
 @pytest.mark.save
-def test_osijek_27_2_1_reads_tactic_scouting_and_balance(osijek_27_2_save):
-    data = extract.analyse(osijek_27_2_save)
+def test_osijek_27_2_1_reads_tactic_scouting_and_balance(osijek_27_2_data):
+    data = osijek_27_2_data
     # Rollen aus den Screenshots vom 17.12.; die Rolle mit Ball am rechten Flügel hat der Nutzer genannt
     abbr = {(s[0], s[1]): (s[5], s[6]) for s in data['tactic']['slots']}
     assert abbr == {('GK', 50): ('TW', 'TW'), ('DR', 86): ('AV', 'AV'), ('DC', 64): ('IV', 'IV'), ('DC', 36): ('IV', 'IV'),
@@ -720,10 +720,10 @@ def test_manager_without_club_gets_a_clear_message(monkeypatch):
     extract.require_club(dict(manager='A', club='B'))
 
 
-def _slot_entry(pos, side, grp, subs):
+def _slot_entry(pos, side, grp, subs, trail=b''):
     def mask(bits): return sum(1 << b for b in bits)
     out = b'\x44\x00\x02' + struct.pack('<HH', pos, side) + b'\x00\x01\x01' + struct.pack('<IQ', len(subs), mask([grp]))
-    return out + b''.join(b'\x02\x02\x02' + bytes(8) + b'\xff' + bytes(4) + struct.pack('<Q', mask(s)) for s in subs)
+    return out + b''.join(b'\x02\x02\x02' + bytes(8) + b'\xff' + bytes(4) + struct.pack('<Q', mask(s)) for s in subs) + trail
 
 
 def test_osijek_roles_confirmed_by_screenshots():
@@ -747,3 +747,73 @@ def test_unknown_role_gets_default_of_its_own_phase_position():
     t = extract.read_tactics({0: head + b''.join(entries)}, {'tactics_man': 0})
     assert len(t) == 1 and t[0]['unknown'] == 22
     assert t[0]['slots'][0][3:5] == ['cm', 'cfo']
+
+
+def _tactic_bytes(entries, name=b'Test'):
+    return b'\x22\x44\x00\x1b\x00\x00\x00\x00' + struct.pack('<I', len(name)) + name + bytes(16) + b''.join(entries)
+
+
+INVERS = [(3,), (38,), (44,), (52,), (53,)]
+
+
+def test_inverted_wing_back_differs_from_inverted_full_back_only_in_the_trail():
+    # Ravenna: RV „IFV“ (schiebt zum DM) und LV „IAV“ (schiebt zum IV) haben gleiche Unterblöcke
+    for trail, kurz, rolle in ((bytes.fromhex('00100000'), 'IFV', 'iwb'), (bytes.fromhex('00001000'), 'IAV', 'ifb')):
+        entries = [_slot_entry(0x4, 0, 2, INVERS, trail), _slot_entry(0x4, 0, 9, [(41, 53)], bytes(5))] * 11
+        t = extract.read_tactics({0: _tactic_bytes(entries)}, {'tactics_man': 0})
+        assert (t[0]['slots'][0][3], t[0]['slots'][0][5]) == (rolle, kurz)
+
+
+def _team_record(team, ip, oop):
+    def codes(c): return b''.join(b'\x05' + struct.pack('<H', x) for x in c)
+    return struct.pack('<I', team) + b'\x00' + b'\xff' * 4 + b'\x03\x04\x02' + codes(ip) + b'\x03\x04\x02' + codes(oop)
+
+
+def _rv_tactic(subs_ip, team, ip, oop, other=b''):
+    kopf = b'\x03\x01tad.' + bytes(13) + struct.pack('<I', team)
+    entries = [_slot_entry(0x4, 0, 2, subs_ip, bytes(4)), _slot_entry(0x4, 0, 9, [(41, 53)], bytes(5))] * 11
+    return extract.read_tactics({0: kopf + _tactic_bytes(entries) + other + _team_record(team, ip, oop)}, {'tactics_man': 0})[0]
+
+
+def test_team_record_names_a_role_whose_fingerprint_is_changed_by_instructions():
+    fv, av = 100 << 6 | 51, 234 << 6 | 51
+    fremd = [(3,), (22,), (34, 54)]                          # Unterblock 22: unbekannte Spieleranweisung
+    t = _rv_tactic(fremd, 356, [fv] * 11, [av] * 11, other=_team_record(77, [99 << 6 | 51] * 11, [av] * 11))
+    assert t['slots'][0][3:7] == ['wb', 'fb', 'FV', 'AV'] and t['unknown'] == 0
+
+
+def test_outdated_team_record_is_ignored():
+    fremd = [(3,), (22,), (34, 54)]
+    fv, av, prav = 100 << 6 | 51, 234 << 6 | 51, 235 << 6 | 51
+    # andere Positionen (die Mannschaft spielte zuletzt eine andere Taktik)
+    assert _rv_tactic(fremd, 356, [100 << 6 | 55] * 11, [av] * 11)['unknown'] == 11
+    # gleiche Positionen, aber eine andere Rolle als die sicher erkannte
+    assert _rv_tactic(fremd, 356, [fv] * 11, [prav] * 11)['unknown'] == 11
+    # unbekannter Code: bleibt „?“
+    t = _rv_tactic(fremd, 356, [17 << 6 | 51] * 11, [av] * 11)
+    assert t['unknown'] == 11 and t['slots'][0][5] == '?'
+
+
+def test_role_codes_agree_with_role_names():
+    namen = {v[:2]: v for v in extract.ROLE_FP.values()} | {v[:2]: v for v in extract.ROLE_FP_TRAIL.values()}
+    assert all(namen[v[:2]] == v for v in extract.ROLE_CODES.values())
+    assert {v[:2] for v in extract.ROLE_CODES.values()} == set(namen)      # jede bestätigte Rolle hat ihren Code
+
+
+@pytest.mark.save
+def test_ravenna_role_codes_match_confirmed_roles(ravenna_save):
+    frames, offs = extract.read_frames(ravenna_save)
+    names = extract.directory(frames, offs)
+    t = extract.pick_tactic(extract.read_tactics(frames, names))
+    assert [(s[5], s[6]) for s in t['slots']] == [
+        ('BTW', 'TW'), ('IFV', 'PrAV'), ('SpIV', 'IV'), ('IV', 'IV'), ('IAV', 'AbAV'), ('TSm', 'As6'), ('F', 'MaMS'),
+        ('Spm', 'DM'), ('AS', 'ÄMF'), ('FL', 'ÄMF'), ('HRS', 'MS')]
+    codes = extract.team_role_codes(frames[names['tactics_man']])
+    assert [(extract.ROLE_CODES[a >> 6][1], extract.ROLE_CODES[b >> 6][1]) for a, b in codes] == [(s[5], s[6]) for s in t['slots']]
+
+
+def test_tactic_knows_whether_the_team_record_belongs_to_it():
+    fv, av = 100 << 6 | 51, 234 << 6 | 51
+    assert _rv_tactic([(3,), (35, 54)], 356, [fv] * 11, [av] * 11)['played'] is True
+    assert _rv_tactic([(3,), (35, 54)], 356, [fv] * 11, [235 << 6 | 51] * 11)['played'] is False    # andere Rolle
+    assert _rv_tactic([(3,), (35, 54)], 356, [100 << 6 | 55] * 11, [av] * 11)['played'] is False

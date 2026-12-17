@@ -32,6 +32,7 @@ class FmsData:
     clubs: dict = field(default_factory=dict)
     comps: dict = field(default_factory=dict)
     own_club: int = 0
+    spans: dict = field(default_factory=dict)         # Spielerindex -> (Anfang, Ende) des Datensatzes in game_db
 
 
 # fmsave führt einen echten Verein unter der uid 0 (Ravenna: KS Besa Kavajë); bei uns heißt club == 0 „vereinslos“.
@@ -118,6 +119,21 @@ def pick_own_club(managed, club_name):
     return None
 
 
+LAST_RECORD = 8000           # Länge, die für den letzten Datensatz angenommen wird
+
+
+def record_spans(s):
+    """Lage der Spielerdatensätze in game_db. Das ist keine öffentliche Schnittstelle von fmsave: Fehlt sie, gibt es
+    nur keine eingeübte Taktik."""
+    try:
+        r = s._context.player_records()
+        starts = list(r.record_offsets)
+        return dict(zip(r.pindexes, zip(starts, starts[1:] + [starts[-1] + LAST_RECORD])))
+    except Exception as e:
+        log('fmsave: Spielerdatensätze nicht verfügbar:', type(e).__name__)
+        return {}
+
+
 def read(path, cnames, club_name):
     """Spielstand mit fmsave lesen; bei jedem Fehler None (der Aufrufer nimmt dann den eigenen Leser)."""
     try:
@@ -140,11 +156,12 @@ def read(path, cnames, club_name):
                 clubs = {_club_id(c.uid): club_record(c, nat_db) for c in s.clubs()}
                 comp_db = {c.id: c.database_id for c in s.competitions()}
                 comps = comps_from_fixtures(s.fixtures(), comp_db, cnames)
+                spans = record_spans(s)
         for w in caught:                       # der unbekannte Build gehört bei FM27 dazu; alles andere melden
             if not issubclass(w.category, fmsave.UnknownBuildWarning):
                 log('fmsave Warnung:', w.category.__name__, str(w.message)[:200])
         log('fmsave:', len(players), len(clubs), len(comps), 'eigener Verein', own)
-        return FmsData(players, contracts, clubs, comps, own)
+        return FmsData(players, contracts, clubs, comps, own, spans)
     except Exception as e:
         log('fmsave nicht nutzbar:', type(e).__name__, str(e)[:200])
         return None

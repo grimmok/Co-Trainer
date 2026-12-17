@@ -146,3 +146,10 @@ def test_read_maps_club_uid_zero(monkeypatch):
     d = fms.read('x.fm', {}, 'Ravenna')
     assert set(d.clubs) == {fms.FMS_CLUB_ZERO, 11} and 0 not in d.clubs
     assert d.players[1]['club'] == fms.FMS_CLUB_ZERO and d.players[2]['club'] == 0 and d.own_club == 11
+
+
+def test_record_spans_by_index():
+    recs = NS(pindexes=(7, 9, 12), record_offsets=(100, 400, 900))
+    s = NS(_context=NS(player_records=lambda: recs))
+    assert fms.record_spans(s) == {7: (100, 400), 9: (400, 900), 12: (900, 900 + fms.LAST_RECORD)}
+    assert fms.record_spans(NS()) == {}                     # andere fmsave-Version: ohne eingeübte Taktik weiter

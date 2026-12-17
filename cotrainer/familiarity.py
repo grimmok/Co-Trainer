@@ -1,0 +1,96 @@
+"""Eingeübte Taktik (im Spiel „Taktische Effektivität“) aus dem Spielstand.
+
+Jeder Spieler führt je Bereich eine Liste „Einstellung -> Vertrautheit“ (0–10000). Welche Einstellungen gerade gelten,
+steht im Satz der Mannschaft in tactics_man, ebenso die elf Startspieler und ihre Rollencodes. Das Mittel der Startelf
+ergibt die acht Anzeigen des Spiels (Osijek, 17.12.2026: alle acht Füllstände getroffen).
+
+Der Satz folgt der zuletzt gespielten Taktik. Das sind reine Trainingsstände, keine versteckten Attribute.
+"""
+import re
+import struct
+
+# Reihenfolge der sechs Listen im Spielerdatensatz (und der sechs Einstellungen im Mannschaftssatz).
+# Pass, Chancen, Aufbau und Intensität ergeben sich aus dem Screenshot. Ob die vierte Liste die Pressinglinie und die
+# sechste die Pressingfalle ist oder umgekehrt, ist noch nicht belegt – siehe team_mean.
+LISTS = ('pass', 'chancen', 'aufbau', 'linie', 'intens', 'falle')
+KEYS = ('fmb', 'pass', 'aufbau', 'chancen', 'fob', 'linie', 'intens', 'falle')      # Reihenfolge der Oberfläche
+FULL = 10000
+MIN_PLAYERS = 8                     # so viele der elf Startspieler müssen lesbar sein
+
+_TEAM = (rb'\x00.{4}\x03..((?:\x05..){11})\x03..((?:\x05..){11})'    # Rollencodes mit / gegen den Ball
+         rb'(.{104}).{26}.{4}.{12}.{5}(.{6})')                       # 26 Spielerverweise, …, sechs Einstellungen
+
+
+def team_state(t):
+    """Startelf (Spielerindizes), Rollencodes und geltende Einstellungen der ersten Mannschaft oder None."""
+    if len(t) < 23:
+        return None
+    m = re.search(re.escape(bytes(t[19:23])) + _TEAM, t, re.S)
+    if not m:
+        return None
+    ip, oop = ([struct.unpack_from('<H', g, 1 + 3 * i)[0] for i in range(11)] for g in m.group(1, 2))
+    refs = struct.unpack_from('<11I', m.group(3))
+    if 0 in refs or 0xffffffff in refs:
+        return None
+    return dict(lineup=[r - 1 for r in refs], codes=list(zip(ip, oop)), options=tuple(m.group(4)))
+
+
+def _lists(rec, at):
+    """Sechs Listen ab at: Anzahl u32, dann Anzahl × (Einstellung u8, Wert u32)."""
+    out = []
+    for _ in LISTS:
+        if at + 4 > len(rec):
+            return None
+        n = struct.unpack_from('<I', rec, at)[0]
+        if not 1 <= n <= 20 or at + 4 + 5 * n > len(rec):
+            return None
+        items = [struct.unpack_from('<BI', rec, at + 4 + 5 * i) for i in range(n)]
+        if any(o > 20 or not 1 <= v <= FULL for o, v in items):
+            return None
+        out.append(dict(items))
+        at += 4 + 5 * n
+    return out
+
+
+def _formations(rec, end):
+    """Liste direkt vor den sechs Listen: Anzahl u32, dann je 19 Byte 05, Rollencode u16, 12 Byte, Wert u32."""
+    for n in range(0, 41):
+        at = end - 19 * n - 4
+        if at < 0:
+            break
+        if struct.unpack_from('<I', rec, at)[0] == n and all(rec[at + 4 + 19 * i] == 5 for i in range(n)):
+            return [(struct.unpack_from('<H', rec, at + 5 + 19 * i)[0], struct.unpack_from('<I', rec, at + 19 + 19 * i)[0])
+                    for i in range(n)]
+    return None
+
+
+def player_values(rec, codes, options):
+    """Vertrautheit eines Spielers mit den geltenden Einstellungen: Bereich -> 0–10000; None, wenn nicht lesbar."""
+    for at in range(4, len(rec) - 30):
+        if rec[at + 1] or rec[at + 2] or rec[at + 3] or not 1 <= rec[at] <= 20:
+            continue
+        lists = _lists(rec, at)
+        forms = _formations(rec, at) if lists else None
+        if forms is None:
+            continue
+        out = {key: lst.get(opt, 0) for key, lst, opt in zip(LISTS, lists, options)}
+        for key, code in zip(('fmb', 'fob'), codes):
+            out[key] = max((v for c, v in forms if c == code and v <= FULL), default=0)
+        return out
+    return None
+
+
+def segments(percent):
+    """Gefüllte Segmente der Anzeige im Spiel (von 12)."""
+    return min(12, int(percent * 12 / 100) + 2)
+
+
+def team_mean(values):
+    """Mittel der Startelf je Bereich in Prozent (eine Nachkommastelle) oder None."""
+    values = [v for v in values if v]
+    if len(values) < MIN_PLAYERS:
+        return None
+    out = {k: round(sum(v[k] for v in values) * 100 / FULL / len(values), 1) for k in KEYS}
+    if segments(out['linie']) != segments(out['falle']):      # Reihenfolge unbestätigt: lieber nichts als vertauscht
+        out['linie'] = out['falle'] = None
+    return out

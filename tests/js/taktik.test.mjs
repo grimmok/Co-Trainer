@@ -247,3 +247,25 @@ test('Geldbeträge werden wie im Spiel abgeschnitten, nicht gerundet (Screenshot
   assert.equal(money(416), '416 €');
   assert.equal(money(null), '–');
 });
+
+test('famSegments: Füllstand wie die Anzeige im Spiel (Screenshot Osijek 17.12.)', () => {
+  const soll = [[38.1, 6], [30.6, 5], [29.2, 5], [17.3, 4], [17.0, 4], [16.1, 3], [15.5, 3], [12.5, 3], [100, 12]];
+  for (const [v, n] of soll) assert.equal(T.famSegments(v), n);
+  assert.equal(T.famSegments(null), null);
+});
+
+test('famFocus: am wenigsten eingeübte Bereiche zuerst, nur solche unter dem Schnitt', () => {
+  const fam = {fmb:38.1, pass:15.5, aufbau:17.0, chancen:29.2, fob:30.6, linie:12.5, intens:17.3, falle:16.1};
+  assert.deepEqual(T.famFocus(fam).map(a => a.name), ['Pressinglinie', 'Passstil', 'Pressingfalle', 'Spielaufbau', 'Pressingintensität']);
+  assert.deepEqual(T.famFocus({...fam, linie:null, falle:null}).map(a => a.key), ['pass', 'aufbau', 'intens']);
+  assert.deepEqual(T.famFocus(undefined), []);
+  // alles gleich gut oder schon fast voll eingeübt: nichts vorziehen
+  assert.deepEqual(T.famFocus(Object.fromEntries(T.AREAS.map(a => [a.key, 40]))), []);
+  assert.deepEqual(T.famFocus(Object.fromEntries(T.AREAS.map((a, i) => [a.key, 88 + i]))), []);
+});
+
+test('trainingPull: eingeübter Stand vor den Baustellen aus den Attributen, ohne Doppelte', () => {
+  const A = k => T.AREAS.find(x => x.key === k);
+  assert.deepEqual(T.trainingPull([A('linie'), A('pass')], [A('pass'), A('chancen')]).map(a => a.key), ['linie', 'pass', 'chancen']);
+  assert.deepEqual(T.trainingPull([], [A('chancen')]).map(a => a.key), ['chancen']);
+});

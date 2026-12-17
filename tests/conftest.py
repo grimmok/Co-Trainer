@@ -56,3 +56,9 @@ def osijek_27_2_save():
     if not os.path.isfile(path):
         pytest.skip(f"Testspielstand fehlt: {path}")
     return path
+
+
+@pytest.fixture(scope="session")
+def osijek_27_2_data(osijek_27_2_save):
+    from cotrainer import extract
+    return extract.analyse(osijek_27_2_save)

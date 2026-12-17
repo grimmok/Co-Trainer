@@ -442,6 +442,32 @@ ROLE_FP = {
     ('oop', 42, ((45,), (55,))): ('osf', 'AUS', 'Ausweichender Umschaltstürmer'),
     ('oop', 42, ((43,), (54,))): ('cfo', 'MS', 'Mittelstürmer'),
 }
+# Nachspann (u32 nach den Unterblöcken): wohin der Spieler schiebt. Nur damit unterscheiden sich
+# Inverser Flügelverteidiger (Bit 12, „zum DM“) und Inverser Außenverteidiger (Bit 20, „zum IV“); Beleg: Ravenna.
+ROLE_FP_TRAIL = {
+    ('ip', 2, ((3,), (38,), (44,), (52,), (53,)), 1 << 12): ('iwb', 'IFV', 'Inverser Flügelverteidiger'),
+}
+# Rollencode der Mannschaften in tactics_man (Code >> 6; die unteren 6 Bit sind die Position, POS6). Er hängt nicht von
+# Spieleranweisungen ab. Abgelesen an den bestätigten Rollen von Ravenna und Osijek (17.12.).
+ROLE_CODES = {
+    6: ('iwb', 'IFV', 'Inverser Flügelverteidiger'), 7: ('wf', 'AS', 'Außenstürmer'),
+    14: ('ifb', 'IAV', 'Inverser Außenverteidiger'), 19: ('mp', 'Spm', 'Spielmacher'), 97: ('gk', 'TW', 'Torwart'),
+    98: ('cb', 'IV', 'Innenverteidiger'), 99: ('fb', 'AV', 'Außenverteidiger'), 100: ('wb', 'FV', 'Flügelverteidiger'),
+    101: ('dm', 'DM', 'Defensiver Mittelfeldspieler'), 102: ('cm', 'ZM', 'Zentraler Mittelfeldspieler'),
+    104: ('w', 'FL', 'Flügelspieler'), 107: ('cf', 'MS', 'Mittelstürmer'), 108: ('bpgk', 'BTW', 'Ballspielender Torwart'),
+    111: ('dlp', 'TSm', 'Tiefer Spielmacher'), 117: ('bpcb', 'SpIV', 'Spielaufbauender Innenverteidiger'),
+    122: ('hsf', 'HRS', 'Halbraumstürmer'), 123: ('fr', 'F', 'Freigeist'),
+    # gegen den Ball (ab 128)
+    132: ('cfo', 'MS', 'Mittelstürmer'), 133: ('tcf', 'MaMS', 'Mitarbeitender Mittelstürmer'),
+    135: ('osf', 'AUS', 'Ausweichender Umschaltstürmer'), 225: ('gk', 'TW', 'Torwart'), 228: ('cb', 'IV', 'Innenverteidiger'),
+    234: ('fb', 'AV', 'Außenverteidiger'), 235: ('pfb', 'PrAV', 'Pressender Außenverteidiger'),
+    236: ('hfb', 'AbAV', 'Abwartender Außenverteidiger'), 240: ('dm', 'DM', 'Defensiver Mittelfeldspieler'),
+    243: ('sdm', 'As6', 'Abschirmender Sechser'), 253: ('twm', 'ÄMF', 'Äußerer Mittelfeldspieler'),
+}
+# Untere 6 Bit eines Rollencodes -> Position
+POS6 = {49: 'GK', 51: 'DR', 55: 'DL', 52: 'DC', 53: 'DC', 54: 'DC', 56: 'WBR', 60: 'WBL', 57: 'DM', 58: 'DM', 59: 'DM',
+        61: 'MR', 1: 'ML', 62: 'MC', 63: 'MC', 0: 'MC', 2: 'AMR', 6: 'AML', 3: 'AMC', 4: 'AMC', 5: 'AMC',
+        8: 'ST', 9: 'ST', 10: 'ST'}
 # Stil-Code im Taktikkopf -> Schlüssel in STYLES (ui/index.html). Die Codes sind rückwärts geschriebene englische Kürzel.
 # Stilname im Spielstand je Code: TREV Vertikales Tiki-Taka, EGEG Gegenpressing, TNOC Ballbesitzspiel, IKIT Tiki-Taka,
 # TUOR Langer Hafer, GNIW Flügelspiel, ERID Direktes Kontern, ETAC Catenaccio, KRAP Beton anrühren,
@@ -509,6 +535,37 @@ def chosen_unread(saved):
     return want + 1
 
 
+def team_role_codes(t):
+    """Elf Paare (Code mit Ball, Code gegen den Ball) der ersten Mannschaft, in der Reihenfolge der Taktikplätze.
+
+    tactics_man beginnt mit der ersten Mannschaft des Managers: Mannschaftsnummer (u32) ab Byte 19. Weiter hinten steht
+    für jede Mannschaft: Nummer u32 | 00 | u32 | 03 x x | 11 × (05 Code u16) mit Ball | 03 x x | 11 × (05 Code u16) gegen
+    den Ball. Der Satz folgt der zuletzt gespielten Taktik und kann älter sein als die gewählte."""
+    if len(t) < 23:
+        return None
+    m = re.search(re.escape(t[19:23]) + rb'\x00.{4}\x03..((?:\x05..){11})\x03..((?:\x05..){11})', t, re.S)
+    if not m:
+        return None
+    ip, oop = ([struct.unpack_from('<H', g, 1 + 3 * i)[0] for i in range(11)] for g in m.groups())
+    return list(zip(ip, oop))
+
+
+def _roles_from_codes(roles, positions, codes):
+    """Unbekannte Rollen aus den Mannschaftscodes ergänzen – nur, wenn alle Positionen und alle schon
+    erkannten Rollen dazu passen. Sonst gehört der Satz zu einer anderen oder älteren Taktik.
+
+    Ergebnis: Rollen und ob der Satz zu dieser Taktik passt."""
+    if not codes or len(codes) != len(roles):
+        return roles, False
+    known = [tuple(ROLE_CODES.get(c >> 6) for c in pair) for pair in codes]
+    for have, pos, pair, kn in zip(roles, positions, codes, known):
+        if any(POS6.get(c & 63) != p for c, p in zip(pair, pos)):
+            return roles, False
+        if any(h and k and h[0] != k[0] for h, k in zip(have, kn)):
+            return roles, False
+    return [tuple(h or k for h, k in zip(have, kn)) for have, kn in zip(roles, known)], True
+
+
 def read_tactics(frames, names):
     """Eigene (benannte) Taktiken des Managers mit Positionen und Rollen mit/gegen den Ball."""
     if 'tactics_man' not in names:
@@ -517,6 +574,7 @@ def read_tactics(frames, names):
     out = []
     heads = list(TACTIC_HEAD.finditer(t))
     chosen = active_index(t, heads[0].start()) if heads else None
+    codes = team_role_codes(t) if heads else None
     if chosen is not None and chosen >= len(heads):
         chosen = None
     # slot zählt alle Köpfe, auch nicht lesbare: so bleibt die Platznummer wie im Spiel
@@ -549,11 +607,14 @@ def read_tactics(frames, names):
         if dbg:
             kind = 'aktiv' if m.group(1) == b'\x02' else 'eigene'
             print(f'\nTaktik "{name}" ({kind})')
+        keys = [(('ip', a['grp'][0] if a['grp'] else -1, a['subs']), ('oop', b['grp'][0] if b['grp'] else -1, b['subs']))
+                for a, b in zip(ents[::2], ents[1::2])]
+        roles = [(ROLE_FP_TRAIL.get(k[0] + (struct.unpack_from('<I', t, a['end'])[0],)) or ROLE_FP.get(k[0]), ROLE_FP.get(k[1]))
+                 for k, a in zip(keys, ents[::2])]
+        roles, played = _roles_from_codes(roles, [(a['pos'], b['pos']) for a, b in zip(ents[::2], ents[1::2])], codes)
         for i in range(0, 22, 2):
             a, b = ents[i], ents[i + 1]
-            k_ip = ('ip', a['grp'][0] if a['grp'] else -1, a['subs'])
-            k_oop = ('oop', b['grp'][0] if b['grp'] else -1, b['subs'])
-            ip, oop = ROLE_FP.get(k_ip), ROLE_FP.get(k_oop)
+            (k_ip, k_oop), (ip, oop) = keys[i // 2], roles[i // 2]
             unknown += (ip is None) + (oop is None)
             if dbg:
                 side = {0x20: ' rechts', 0x10: ' links'}.get(a['side'], '')
@@ -567,8 +628,22 @@ def read_tactics(frames, names):
             slots.append([a['pos'], x, y, ip[0] if ip else d_ip, oop[0] if oop else d_oop,
                           ip[1] if ip else '?', oop[1] if oop else '?', b['pos']])
         out.append(dict(name=name, slots=slots, unknown=unknown, style_name=style_name, style_code=style_code,
-                        slot=slot, chosen=slot == chosen, active_slot=chosen))
+                        slot=slot, chosen=slot == chosen, active_slot=chosen, played=played))
     return out
+
+
+def read_familiarity(frames, names, spans):
+    """Eingeübte Taktik der zuletzt gespielten Aufstellung: Bereich -> Prozent oder None."""
+    from . import familiarity as fam
+    state = fam.team_state(frames[names['tactics_man']]) if spans and 'tactics_man' in names else None
+    if not state:
+        return None
+    db = frames[names['game_db']]
+    values = []
+    for index, codes in zip(state['lineup'], state['codes']):
+        a, b = spans.get(index, (0, 0))
+        values.append(fam.player_values(bytes(db[a:b]), codes, state['options']) if b > a else None)
+    return fam.team_mean(values)
 
 
 # ---------------------------------------------------------------- Scoutinggebiet
@@ -1295,6 +1370,10 @@ def _analyse(save, frames, names, cfg, progress):
         st = pick_tactic(saved)
         tactic.update(name=st['name'], slots=st['slots'], source='Spielstand', unknown_roles=st['unknown'],
                       saved=list(dict.fromkeys(x['name'] for x in saved)))
+        fam = read_familiarity(frames, names, fd.spans) if fd is not None and st['played'] else None
+        if fam:
+            tactic['fam'] = fam
+        log('Eingeübte Taktik:', fam or 'nicht gefunden')
         miss = chosen_unread(saved)
         if miss:
             tactic['chosen_unread'] = miss
