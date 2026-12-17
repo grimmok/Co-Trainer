@@ -819,32 +819,61 @@ def test_tactic_knows_whether_the_team_record_belongs_to_it():
     assert _rv_tactic([(3,), (35, 54)], 356, [100 << 6 | 55] * 11, [av] * 11)['played'] is False
 
 
-# ---- Teamanweisungen im Taktikkopf: Bitfelder aus den Stil-Spielständen (Ravenna), Listen aus den Screenshots vom 17.12.
+# ---- Teamanweisungen im Taktikkopf: Bitfelder aus den Stil-Spielständen (Ravenna) und von Osijek, Listen aus den
+# Screenshots vom 17.12. (Stil-Dialoge „Mit Ball“/„Ohne Ball“, bei Osijek der Reiter „Teamanweisungen“)
+HOCH = {'Pressinglinie': 'Hohes Pressing', 'Defensivlinie': 'Höher', 'Pressingauslösung': 'Häufiger',
+        'Defensives Umschalten': 'Gegenpressing', 'Torwart – Spielaufbau kurz': 'Ja'}
+TIEF = {'Pressinglinie': 'Tiefer Block', 'Defensivlinie': 'Tiefer', 'Verhalten Defensivlinie': 'Weiter zurückziehen'}
+TEMPO_TW = 'Spielaufbau TW (Geschwindigkeit)'
 STYLE_BITS = {
     'Tiki-Taka': (5, 'd0 50 03 00 08 14 82 22 64 88 00', {
         'Passspiel': 'Viel kürzer', 'Pass-Aufnahme': 'Pass in den Fuß', 'Spielaufbau-Strategie': 'Durch Pressing spielen',
-        'Flankenstil': 'Flache Flanken', 'Spielaufbau TW': 'Innenverteidiger', 'Spielaufbau TW (Tempo)': 'Schneller',
-        'Abstöße': 'Kurz', 'Tempo': 'Viel geringer', 'Offensives Umschalten': 'Formation halten'}),
+        'Flankenstil': 'Flache Flanken', 'Spielaufbau TW': 'Innenverteidiger', TEMPO_TW: 'Schneller',
+        'Abstöße': 'Kurz', 'Tempo': 'Viel geringer', 'Offensives Umschalten': 'Formation halten'}, HOCH),
     'Gegenpressing': (4, '80 00 00 00 0a 40 50 22 62 90 00', {
         'Spielaufbau-Strategie': 'Durch Pressing spielen', 'Spielaufbau TW': 'Innenverteidiger', 'Tempo': 'Viel höher',
-        'Angriffsbreite': 'Enger', 'Offensives Umschalten': 'Konter'}),
+        'Angriffsbreite': 'Enger', 'Offensives Umschalten': 'Konter'},
+        {**HOCH, 'Pressingauslösung': 'Viel häufiger', 'Verhalten Defensivlinie': 'Mehr aufrücken'}),
     'Vertikales Tiki-Taka': (4, '88 10 8a 10 0a 10 61 22 64 80 00', {
         'Passspiel': 'Kürzer', 'Spielaufbau-Strategie': 'Durch Pressing spielen', 'Flankenstil': 'Flache Flanken',
-        'Kreative Freiheit': 'Kreativer spielen', 'Aufbauspiel': 'Zentrum', 'Spielaufbau TW': 'Innenverteidiger',
-        'Abstöße': 'Kurz', 'Tempo': 'Geringer', 'Angriffsbreite': 'Viel enger', 'Offensives Umschalten': 'Konter'}),
+        'Kreative Freiheit': 'Kreativer spielen', 'Aufbauspiel': 'Zentrum', 'Unterstützende Läufe': 'Beide Flügel',
+        'Spielaufbau TW': 'Innenverteidiger', 'Abstöße': 'Kurz', 'Tempo': 'Geringer', 'Angriffsbreite': 'Viel enger',
+        'Offensives Umschalten': 'Konter'}, HOCH),
     'Ballbesitzspiel': (5, '88 00 02 00 0a 10 01 22 64 80 00', {
         'Passspiel': 'Kürzer', 'Spielaufbau-Strategie': 'Durch Pressing spielen', 'Spielaufbau TW': 'Innenverteidiger',
-        'Abstöße': 'Kurz', 'Tempo': 'Geringer'}),
+        'Abstöße': 'Kurz', 'Tempo': 'Geringer'}, HOCH),
+    'Langer Hafer': (4, '02 03 14 00 00 a0 40 44 80 01 02', {
+        'Passspiel': 'Viel vertikaler', 'Spielaufbau-Strategie': 'Pressing umgehen', 'Geduld': 'Flanken früh schlagen',
+        'Standards rausholen': 'Ja', 'Kreative Freiheit': 'Disziplinierter spielen', 'Abstöße': 'Lang', 'Tempo': 'Höher',
+        'Offensives Umschalten': 'Konter'},
+        {'Pressinglinie': 'Mittlerer Block', 'Defensivlinie': 'Tiefer', 'Defensives Umschalten': 'Neu formieren',
+         'Tackling': 'Mehr in die Zweikämpfe gehen', 'Pressingfalle': 'Außen'}),
     'Catenaccio': (2, '04 01 14 00 00 08 61 84 88 66 00', {
         'Passspiel': 'Vertikaler', 'Spielaufbau-Strategie': 'Pressing umgehen', 'Standards rausholen': 'Ja',
-        'Kreative Freiheit': 'Disziplinierter spielen', 'Spielaufbau TW (Tempo)': 'Langsamer', 'Tempo': 'Geringer',
-        'Angriffsbreite': 'Viel enger', 'Offensives Umschalten': 'Konter'}),
+        'Kreative Freiheit': 'Disziplinierter spielen', TEMPO_TW: 'Langsamer', 'Tempo': 'Geringer',
+        'Angriffsbreite': 'Viel enger', 'Offensives Umschalten': 'Konter'},
+        {**TIEF, 'Pressingauslösung': 'Seltener', 'Defensives Umschalten': 'Neu formieren', 'Tackling': 'Auf den Beinen bleiben'}),
+    'Beton anrühren': (2, '24 03 14 00 04 28 11 84 88 65 02', {
+        'Passspiel': 'Vertikaler', 'Pass-Aufnahme': 'Pass in die Tiefe', 'Spielaufbau-Strategie': 'Pressing umgehen',
+        'Geduld': 'Flanken früh schlagen', 'Standards rausholen': 'Ja', 'Kreative Freiheit': 'Disziplinierter spielen',
+        TEMPO_TW: 'Langsamer', 'Abstöße': 'Lang', 'Tempo': 'Geringer', 'Angriffsbreite': 'Enger'},
+        {**TIEF, 'Pressingauslösung': 'Seltener', 'Defensives Umschalten': 'Neu formieren',
+         'Tackling': 'Mehr in die Zweikämpfe gehen', 'Pressingfalle': 'Außen'}),
     'Direktes Kontern': (3, '24 01 00 00 00 84 40 84 04 21 00', {
         'Passspiel': 'Vertikaler', 'Pass-Aufnahme': 'Pass in die Tiefe', 'Spielaufbau-Strategie': 'Pressing umgehen',
-        'Spielaufbau TW (Tempo)': 'Schneller', 'Tempo': 'Höher', 'Offensives Umschalten': 'Konter'}),
+        TEMPO_TW: 'Schneller', 'Tempo': 'Höher', 'Offensives Umschalten': 'Konter'},
+        {**TIEF, 'Pressingauslösung': 'Häufiger', 'Tackling': 'Mehr in die Zweikämpfe gehen'}),
     'Dynamisches Kontern': (3, '28 20 00 00 00 84 40 44 44 21 00', {
-        'Passspiel': 'Kürzer', 'Pass-Aufnahme': 'Pass in die Tiefe', 'Spielaufbau TW (Tempo)': 'Schneller', 'Tempo': 'Höher',
-        'Offensives Umschalten': 'Konter'}),
+        'Passspiel': 'Kürzer', 'Pass-Aufnahme': 'Pass in die Tiefe', TEMPO_TW: 'Schneller', 'Tempo': 'Höher',
+        'Offensives Umschalten': 'Konter'},
+        {**TIEF, 'Pressinglinie': 'Mittlerer Block', 'Pressingauslösung': 'Häufiger', 'Defensives Umschalten': 'Gegenpressing',
+         'Tackling': 'Mehr in die Zweikämpfe gehen'}),
+    'Osijek (individuell)': (4, '02 02 00 11 10 84 44 44 42 20 02', {
+        'Passspiel': 'Viel vertikaler', 'Tempo': 'Höher', 'Angriffsbreite': 'Viel breiter', 'Offensives Umschalten': 'Konter',
+        'Geduld': 'Flanken früh schlagen', 'Unterstützende Läufe': 'Beide Flügel', 'Aufbauspiel': 'Beide Flügel',
+        TEMPO_TW: 'Schneller', 'Spielaufbau TW': 'Außenverteidiger'},
+        {**TIEF, 'Pressinglinie': 'Mittlerer Block', 'Pressingauslösung': 'Viel häufiger',
+         'Defensives Umschalten': 'Gegenpressing', 'Pressingfalle': 'Außen'}),
 }
 MENTALITY = {2: 'Defensiv', 3: 'Vorsichtig', 4: 'Ausgewogen', 5: 'Kontrolliert'}
 
@@ -855,21 +884,14 @@ def _settings(mentality, bits):
 
 @pytest.mark.parametrize('style', STYLE_BITS)
 def test_team_instructions_match_style_screenshots(style):
-    mentality, bits, want = STYLE_BITS[style]
-    assert extract.team_instructions(_settings(mentality, bits)) == (MENTALITY[mentality], want)
-
-
-def test_team_instructions_partly_visible_lists():
-    # Langer Hafer und Beton anrühren sind im Bild unten abgeschnitten: nur die sichtbaren Anweisungen prüfen
-    _, lh = extract.team_instructions(_settings(4, '02 03 14 00 00 a0 40 44 80 01 02'))
-    assert lh['Passspiel'] == 'Viel vertikaler' and lh['Flanken'] == 'Früh schlagen' and lh['Abstöße'] == 'Lang'
-    _, ba = extract.team_instructions(_settings(2, '24 03 14 00 04 28 11 84 88 65 02'))
-    assert ba['Pass-Aufnahme'] == 'Pass in die Tiefe' and ba['Spielaufbau TW (Tempo)'] == 'Langsamer'
+    mentality, bits, ip, oop = STYLE_BITS[style]
+    assert extract.team_instructions(_settings(mentality, bits)) == (MENTALITY[mentality], ip, oop)
 
 
 def test_team_instructions_leave_out_what_is_not_proven():
-    assert extract.team_instructions(_settings(7, '00 00 04 00 00 00 08')) == (None, {})   # Stufe 7, einzelnes Bit 2/04
-    assert extract.team_instructions(b'\x00' * 40) == (None, {})                          # anderer Aufbau
+    # Stufe 7 und das einzelne Bit 2/04 kamen nie vor
+    assert extract.team_instructions(_settings(7, '00 00 04 00 00 00 08 00 00 00 00')) == (None, {}, {})
+    assert extract.team_instructions(b'\x00' * 40) == (None, None, None)                  # anderer Aufbau: nicht gelesen
 
 
 @pytest.mark.save
@@ -885,4 +907,12 @@ def test_ravenna_style_saves_carry_instructions(suffix, style):
         pytest.skip('Spielstand fehlt: ' + suffix)
     frames, offs = extract.read_frames(hits[0])
     t = extract.pick_tactic(extract.read_tactics(frames, extract.directory(frames, offs)))
-    assert (t['mentality'], t['instructions_ip']) == (MENTALITY[STYLE_BITS[style][0]], STYLE_BITS[style][2])
+    want = STYLE_BITS[style]
+    assert (t['mentality'], t['instructions_ip'], t['instructions_oop']) == (MENTALITY[want[0]], want[2], want[3])
+
+
+@pytest.mark.save
+def test_osijek_27_instructions_match_screenshot(osijek_27_2_data):
+    t = osijek_27_2_data['tactic']
+    want = STYLE_BITS['Osijek (individuell)']
+    assert (t['mentality'], t['instructions_ip'], t['instructions_oop']) == (MENTALITY[want[0]], want[2], want[3])

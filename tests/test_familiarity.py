@@ -60,12 +60,15 @@ def test_segments_match_screenshot_of_osijek():
     assert F.segments(100) == 10
 
 
-def test_team_mean_hides_line_and_trap_while_their_order_is_unconfirmed():
+def test_team_mean_hides_areas_whose_lists_could_be_swapped():
     one = dict(fmb=3808, **{'pass': 1547}, chancen=2924, aufbau=1699, fob=3057, linie=1252, intens=1729, falle=1609)
     assert F.team_mean([one] * 11) == {'fmb': 38.1, 'pass': 15.5, 'chancen': 29.2, 'aufbau': 17.0, 'fob': 30.6,
                                       'linie': 12.5, 'intens': 17.3, 'falle': 16.1}
+    # Passstil, Linie und Falle sind untereinander nicht zu unterscheiden, ebenso Spielaufbau und Intensität
     other = F.team_mean([dict(one, linie=6000)] * 11)
-    assert other['linie'] is None and other['falle'] is None and other['pass'] == 15.5
+    assert [k for k, v in other.items() if v is None] == ['pass', 'linie', 'falle'] and other['aufbau'] == 17.0
+    other = F.team_mean([dict(one, intens=6000)] * 11)
+    assert [k for k, v in other.items() if v is None] == ['aufbau', 'intens'] and other['pass'] == 15.5
     assert F.team_mean([one] * 7) is None                   # zu wenige lesbare Startspieler
 
 

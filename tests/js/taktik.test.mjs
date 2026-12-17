@@ -269,3 +269,13 @@ test('trainingPull: eingeübter Stand vor den Baustellen aus den Attributen, ohn
   assert.deepEqual(T.trainingPull([A('linie'), A('pass')], [A('pass'), A('chancen')]).map(a => a.key), ['linie', 'pass', 'chancen']);
   assert.deepEqual(T.trainingPull([], [A('chancen')]).map(a => a.key), ['chancen']);
 });
+
+test('pressingStyle: die Pressinglinie der gelesenen Taktik zählt vor dem Spielstil', () => {
+  const tc = {style: 'wide', instructions_oop: {Pressinglinie: 'Hohes Pressing'}};
+  assert.equal(T.pressingStyle(tc, 'wide', 'wide'), true);
+  assert.equal(T.pressingStyle({style: 'gegenpress', instructions_oop: {Pressinglinie: 'Mittlerer Block'}}, 'gegenpress', 'pressing'), false);
+  // anderer Stil im Programm gewählt oder nichts gelesen: der Stil entscheidet
+  assert.equal(T.pressingStyle(tc, 'counter', 'counter'), false);
+  assert.equal(T.pressingStyle({}, 'gegenpress', 'pressing'), true);
+  assert.equal(T.pressingStyle({}, 'vertical_tikitaka', 'possession'), true);
+});

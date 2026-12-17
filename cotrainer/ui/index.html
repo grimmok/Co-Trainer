@@ -253,10 +253,12 @@ const INSTR={
  'Pressinglinie:Hohes Pressing':{m:[['ATT','Wor Sta Acc',.75],['MID','Wor Sta',.5]],need:['Wor','Sta','Acc'],t:'Hohes Pressing kostet Kraft – Laufbereitschaft/Ausdauer'},
  'Defensivlinie:Höher':{m:[['CB','Pac Acc Ant',.75],['GK','TRO One',.5]],need:['Pac','Acc','Ant'],t:'Hohe Linie: IV brauchen Tempo, TW muss herauslaufen'},
  'Pressingauslösung:Häufiger':{m:[['OUT','Agg Ant Wor',.5]],need:['Agg','Ant','Wor'],t:'Häufigeres Pressing braucht Aggressivität und Antizipation'},
+ 'Pressingauslösung:Viel häufiger':{m:[['OUT','Agg Ant Wor',.75]],need:['Agg','Ant','Wor'],t:'Viel häufigeres Pressing braucht Aggressivität, Antizipation und Laufbereitschaft'},
  'Defensives Umschalten:Gegenpressing':{m:[['OUT','Wor Sta Acc',.5]],need:['Wor','Sta','Nat'],t:'Gegenpressing: Fitness ist entscheidend'}
 };
-// Anweisungen mit Ball aus dem Spielstand als eine Zeile (ohne Ball wird noch nicht gelesen)
-function instrText(){const l=Object.entries(TCFG.instructions_ip||{});return TCFG.source==='Spielstand'&&l.length?`<p class="note"><b>Anweisungen mit Ball:</b> ${l.map(([k,v])=>esc(k+': '+v)).join(' · ')}. Anweisungen ohne Ball werden noch nicht gelesen.</p>`:'';}
+// Teamanweisungen aus dem Spielstand, je Phase eine Zeile; Standardwerte liefert der Leser nicht mit
+function instrText(){if(TCFG.source!=='Spielstand')return'';
+ return[['mit Ball',TCFG.instructions_ip],['ohne Ball',TCFG.instructions_oop]].map(([t,o])=>{const l=Object.entries(o||{});return l.length?`<p class="note"><b>Anweisungen ${t}:</b> ${l.map(([k,v])=>esc(k+': '+v)).join(' · ')}.</p>`:'';}).join('');}
 function instrList(){const a=[];for(const[k,v]of Object.entries(TCFG.instructions_ip||{}))a.push(['Mit Ball',k,v]);for(const[k,v]of Object.entries(TCFG.instructions_oop||{}))a.push(['Gegen den Ball',k,v]);return a;}
 
 /* Spielstile: Attributgewichte je Positionsgruppe + Profil für Trainer-/Taktikabgleich */
@@ -573,7 +575,7 @@ function areaCard(an){const A=areas(an),F=focus(an);
  return`<div class="card"><h2>Taktische Bereiche</h2><table class="tbl"><thead><tr><th>Bereich</th><th class="num">Ø Attribute</th><th>Einschätzung</th>${fam?'<th>Eingeübt</th>':''}</tr></thead><tbody>
  ${A.map(a=>{const fo=F.has(a.key);return`<tr><td><b>${esc(a.name)}</b><div class="psub">${a.phase==='ip'?'mit Ball':'gegen den Ball'}</div></td><td class="num"><b>${a.avg===null?'–':dec(a.avg)}</b></td><td>${pill(a.band)}${fo&&a.band!=='schwach'?' <span class="pill w">Baustelle</span>':''}</td>${fam?`<td>${bar(a)}</td>`:''}</tr>
  ${a.causers.length?`<tr><td colspan="${cols}">${fo?who(a):`<details><summary class="psub">Wer zieht den Wert runter? (${a.causers.length})</summary>${who(a)}</details>`}</td></tr>`:''}`;}).join('')}</tbody></table>
- <p class="note">Einschätzung aus den Attributen deiner Startelf in den Rollen der Taktik (1–20; Schlüsselattribute der Rolle zählen doppelt; gegen den Ball zählt die Position gegen den Ball). Gut ab 13, mittel ab 11. Baustelle = Bereich mit Spielern unter 11, der mindestens 0,3 unter dem Schnitt deiner Bereiche liegt. ${fam?`„Eingeübt“ entspricht der „Taktischen Effektivität“ im Spiel: wie gut deine Startelf die zuletzt gespielte Taktik beherrscht.${fam.linie===null?' Pressinglinie und Pressingfalle lassen sich im Spielstand noch nicht sicher unterscheiden, deshalb fehlt dort der Wert.':''}`:'Das ist nicht die „Taktische Effektivität“ aus dem Spiel: Sie misst, wie gut deine Mannschaft die Taktik eingeübt hat.'}</p></div>`;}
+ <p class="note">Einschätzung aus den Attributen deiner Startelf in den Rollen der Taktik (1–20; Schlüsselattribute der Rolle zählen doppelt; gegen den Ball zählt die Position gegen den Ball). Gut ab 13, mittel ab 11. Baustelle = Bereich mit Spielern unter 11, der mindestens 0,3 unter dem Schnitt deiner Bereiche liegt. ${fam?`„Eingeübt“ entspricht der „Taktischen Effektivität“ im Spiel: wie gut deine Startelf die zuletzt gespielte Taktik beherrscht.${A.some(a=>fam[a.key]===null)?' Wo ein Strich steht, lässt sich im Spielstand noch nicht sicher sagen, welcher Wert zu welchem Bereich gehört.':''}`:'Das ist nicht die „Taktische Effektivität“ aus dem Spiel: Sie misst, wie gut deine Mannschaft die Taktik eingeübt hat.'}</p></div>`;}
 const PILL_OF=v=>{const n=BAND[v];return n===undefined?'pill':n<=2?'pill b':n===3?'pill':n===4?'pill a':'pill g';};
 function toggleLead(g,k){const l=S.lead[g],i=l.indexOf(k);if(i>=0)l.splice(i,1);else{l.push(k);if(l.length>TAKTIK.LEAD_MAX[g])l.shift();}save();render();}
 function coachCard(an){const c=DATA.coach||{},ca=c.coaching||{},cm=c.mental||{};const has=Object.keys(ca).length||Object.keys(cm).length;
@@ -643,7 +645,7 @@ function vTraining(){const an=analyze(),st=STYLES[S.style];
  const lowFit=(ta.Nat+ta.Sta)/2<11.5;
  const fb=(TCFG.feedback||[]);
  const tvIP=st.family==='possession'?['Passstil','Spielaufbau','Formation mit Ball','Chancen kreieren']:st.family==='counter'?['Ballvortrag','Formation mit Ball','Chancen kreieren','Spielaufbau']:['Formation mit Ball','Chancen kreieren','Passstil','Spielaufbau'];
- const pressing=/Hoch/.test((TCFG.instructions_oop||{}).Pressinglinie||'')||st.family==='pressing'||S.style==='vertical_tikitaka';
+ const pressing=TAKTIK.pressingStyle(TCFG,S.style,st.family);
  const tvOOP=pressing?['Pressinglinie','Pressingintensität','Formation ohne Ball','Pressingfalle']:['Formation ohne Ball','Defensivblock','Defensive Positionierung','Pressinglinie'];
  const tw=TAKTIK.trainingWeak(areas(an),focusKeys(an),pressing),weak=tw.pull.map(a=>a.name),skipped=tw.skip.map(a=>a.name);
  const fa=TAKTIK.famFocus(TCFG.source==='Spielstand'?TCFG.fam:null),fresh=fa.map(a=>a.name),pull=TAKTIK.trainingPull(fa,tw.pull),rest=weak.filter(n=>!fresh.includes(n));

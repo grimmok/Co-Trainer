@@ -10,10 +10,11 @@ import re
 import struct
 
 # Reihenfolge der sechs Listen im Spielerdatensatz (und der sechs Einstellungen im Mannschaftssatz).
-# Pass, Chancen, Aufbau und Intensität ergeben sich aus dem Screenshot. Ob die vierte Liste die Pressinglinie und die
-# sechste die Pressingfalle ist oder umgekehrt, ist noch nicht belegt – siehe team_mean.
+# Belegt ist nur „Chancen“. Nach den Screenshots könnten die Listen von Passstil, Linie und Falle untereinander
+# vertauscht sein, ebenso die von Spielaufbau und Intensität – siehe UNSURE und team_mean.
 LISTS = ('pass', 'chancen', 'aufbau', 'linie', 'intens', 'falle')
 KEYS = ('fmb', 'pass', 'aufbau', 'chancen', 'fob', 'linie', 'intens', 'falle')      # Reihenfolge der Oberfläche
+UNSURE = (('pass', 'linie', 'falle'), ('aufbau', 'intens'))
 FULL = 10000
 MIN_PLAYERS = 8                     # so viele der elf Startspieler müssen lesbar sein
 
@@ -92,6 +93,7 @@ def team_mean(values):
     if len(values) < MIN_PLAYERS:
         return None
     out = {k: round(sum(v[k] for v in values) * 100 / FULL / len(values), 1) for k in KEYS}
-    if segments(out['linie']) != segments(out['falle']):      # Reihenfolge unbestätigt: lieber nichts als vertauscht
-        out['linie'] = out['falle'] = None
+    for group in UNSURE:                                      # lieber nichts als vertauscht
+        if len({segments(out[k]) for k in group}) > 1:
+            out.update(dict.fromkeys(group))
     return out

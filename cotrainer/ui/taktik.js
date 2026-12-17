@@ -152,6 +152,14 @@
     return [...famAreas, ...weakAreas.filter(a => !keys.includes(a.key))];
   }
 
+  // Spielt die Mannschaft hohes Pressing? Die gelesene Pressinglinie zählt, solange im Programm kein anderer Stil
+  // als der des Spielstands gewählt ist; sonst entscheidet der Stil.
+  function pressingStyle(tactic, styleKey, family) {
+    const line = ((tactic || {}).instructions_oop || {}).Pressinglinie;
+    if (line && tactic.style === styleKey) return line === 'Hohes Pressing';
+    return family === 'pressing' || styleKey === 'vertical_tikitaka';
+  }
+
   // Einheiten einer Phase: Taktik-Feedback zuerst, dann Baustellen (schwächste zuerst), dann die Grundliste.
   function sessionOrder(base, pull, phase, feedback) {
     const fb = feedback || [], weak = (pull || []).map(a => a.name);
@@ -213,7 +221,7 @@
     return out;
   }
 
-  const api = {AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull,
+  const api = {AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
     coachHints, tacticCoachGaps, leadHints};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TAKTIK = api;

@@ -119,3 +119,12 @@ def test_builtin_formations_use_roles_of_their_position():
         if ip != 'wcb':   # nur außen in der Dreierkette, Liste aus dem Spiel fehlt noch
             assert pos in roles[ip][1]['ip'], (pos, ip)
         assert pos in roles[oop][1]['oop'], (pos, oop)
+
+
+def test_instruction_weights_use_names_from_the_save():
+    """Jeder Schlüssel in INSTR muss so heißen wie eine Anweisung, die extract.py liefert."""
+    from cotrainer import extract
+    known = {f'{key}:{value}' for key, _, _, value in extract.INSTRUCTION_BITS + extract.INSTRUCTION_BITS_OOP}
+    block = HTML.split('const INSTR={')[1].split('\n};')[0]
+    keys = re.findall(r"^ '([^']+)':\{m:", block, re.M)
+    assert len(keys) >= 12 and set(keys) <= known, set(keys) - known
