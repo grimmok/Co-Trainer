@@ -76,6 +76,7 @@ a{color:var(--acc);cursor:pointer}
 select,input{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:0}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.filters.searching>label:not(.fq){opacity:.4}   /* beim Suchen gelten die übrigen Filter nicht */
 .btn{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:7px 13px;font-weight:600;cursor:pointer;font-size:13px;color:var(--text)}
 .btn:hover{border-color:var(--muted)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink)}
@@ -142,6 +143,7 @@ body.dr #drawer{transform:none}body.dr #scrim{display:block}
 <aside id="drawer"></aside>
 <div id="modal" hidden></div>
 <script src="taktik.js"></script>
+<script src="suche.js"></script>
 <script>
 "use strict";
 let DATA=null;          /* kommt zur Laufzeit von Python (CT.onResult), nie mit CA/PA oder versteckten Werten */
@@ -388,7 +390,7 @@ function vKader(){const an=analyze(),ns=needs(an),f=DATA.meta.finances||{};
  <div class="stack">${S.selSlot!=null?slotDetail(an,S.selSlot):''}
  <div class="card"><h2>Schwachstellen</h2>${ns.length?ns.map(n=>`<div class="need"><div class="tag" style="background:${n.lvl==='b'?'rgba(239,91,91,.15);color:var(--bad)':'rgba(242,163,58,.15);color:var(--warn)'}">${PDE[n.s.pos]}</div>
   <div><b>${esc(ROLES[n.s.ip].name)}</b> <span class="muted">/ ${esc(ROLES[n.s.oop].name)}</span><div class="psub">${n.why}</div></div>
-  <button class="btn" onclick="S.f.pos='${n.i}';save();showSection('transfer')">Kandidaten</button></div>`).join(''):'<p class="muted">Keine deutlichen Schwachstellen – der Kader passt gut zur Taktik.</p>'}</div>
+  <button class="btn" onclick="S.f.pos='${n.i}';W.q='';save();showSection('transfer')">Kandidaten</button></div>`).join(''):'<p class="muted">Keine deutlichen Schwachstellen – der Kader passt gut zur Taktik.</p>'}</div>
  <div class="card"><h2>Was dein Spielstil verlangt</h2><p class="muted" style="margin-top:-6px">${esc(st.desc)}</p>
   <table class="tbl"><thead><tr><th>Attribut</th><th class="num">Ø Startelf</th><th></th></tr></thead><tbody>
   ${ta.map(([k,v])=>`<tr><td>${AN[k]}</td><td class="num"><b class="${v>=13?'good':v>=11?'':v>=9?'warn':'bad'}">${dec(v)}</b></td><td><span class="bar"><i style="width:${v/20*100}%;background:${v>=13?'var(--good)':v>=11?'var(--acc)':v>=9?'var(--warn)':'var(--bad)'}"></i></span></td></tr>`).join('')}</tbody></table>
@@ -453,7 +455,8 @@ function vTransfer(){const sl=slots(),aus=W.info==='aus',m=DATA.meta,sk=sortKey(
  const outOn=S.f.outside&&m.scout_outside;
  const area=[m.scout_filter&&m.scout_area_name?(outOn?'Spieler aus deinem Scoutinggebiet ('+esc(m.scout_area_name)+') und eine Auswahl von außerhalb.':'Spieler aus deinem Scoutinggebiet: '+esc(m.scout_area_name)+'.'):'',m.scout_note?esc(m.scout_note):''].filter(Boolean).join(' ');
  return`<div class="card"><h2>Transfervorschläge passend zu deiner Taktik</h2>${infoBar()}
- <div class="filters"><label class="f">Position<select id="fpos" onchange="S.f.pos=this.value;save();renderSug()"><option value="">Alle Positionen</option>${sl.map((s,i)=>`<option value="${i}" ${String(S.f.pos)===String(i)?'selected':''}>${PDE[s.pos]} – ${esc(ROLES[s.ip].name)}</option>`).join('')}</select></label>
+ <div class="filters${searchQ()?' searching':''}"><label class="f fq">Suche<input type="search" id="fq" value="${esc(W.q)}" placeholder="Name, Verein, Liga, Nation" style="width:230px" oninput="searchInput(this.value)"></label>
+ <label class="f">Position<select id="fpos" onchange="S.f.pos=this.value;save();renderSug()"><option value="">Alle Positionen</option>${sl.map((s,i)=>`<option value="${i}" ${String(S.f.pos)===String(i)?'selected':''}>${PDE[s.pos]} – ${esc(ROLES[s.ip].name)}</option>`).join('')}</select></label>
  <label class="f">Max. Alter<input type="number" value="${S.f.age}" style="width:80px" onchange="S.f.age=+this.value;save();renderSug()"></label>
  <label class="f">Min. Wechselchance %<input type="number" value="${S.f.will}" style="width:90px" onchange="S.f.will=+this.value;save();renderSug()"></label>
  <label class="f">Sortierung<select onchange="S.f.sort=this.value;save();renderSug()">${(aus?SORTS.aus:SORTS.full).map(([k,l])=>`<option value="${k}" ${sk===k?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -479,23 +482,33 @@ function weakSlots(an){const m=new Map();an=an||analyze();const F=focus(an);for(
 function idxFor(sl,an){let idx=S.f.pos===''?sl.map((_,i)=>i):[+S.f.pos];
  const w=weakSlots(an);if(S.f.weak&&w.size)idx=idx.filter(i=>w.has(i));return idx;}
 const NOWEAK='<div class="muted" style="padding:30px;text-align:center">Keine Baustellen-Position passt zum Positionsfilter.</div>';
-function renderSugAus(el,an){const sl=an.sl,ws=weakSlots(an);
+/* Suche (suche.js): Name, Verein, Liga, Nation im ganzen Transferpool. Die übrigen Filter gelten dabei nicht,
+   Spoilerschutz und Scoutinggebiet schon. Die Suche wird nicht gespeichert. */
+const searchQ=()=>(W.q||'').trim();
+const searchHits=()=>SUCHE.searchPool(DATA.pool,searchQ(),{visibleOnly:W.info==='aus',allowOut:!!(S.f.outside&&DATA.meta.scout_outside)});
+let SEARCH_T=0;
+function searchInput(v){W.q=v;document.querySelector('.filters')?.classList.toggle('searching',!!searchQ());clearTimeout(SEARCH_T);SEARCH_T=setTimeout(renderSug,150);}
+const SEARCH_SCOPE='Gesucht wird unter den Spielern, die Kaderkompass beim Einlesen als mögliche Transferziele ausgewählt hat (16 bis 35 Jahre, nicht aus deinem Verein, aus deinem Scoutinggebiet). Position, Alter, Wechselchance und die übrigen Filter gelten bei der Suche nicht.';
+const searchNone=()=>`<div class="muted" style="padding:30px;text-align:center">Kein Spieler gefunden für „${esc(searchQ())}“.<br>${SEARCH_SCOPE}</div>`;
+const searchNote=n=>`${n} Treffer für „${esc(searchQ())}“${n>80?', angezeigt werden die ersten 80':''}. Spieler, deren Name passt, stehen oben. ${SEARCH_SCOPE}`;
+function renderSugAus(el,an){const sl=an.sl,ws=weakSlots(an),q=searchQ();
  const order=sl.map((s,i)=>[i,an.assign[i]?an.assign[i].sc:0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
  const weak=sl[order[0]],weak3=new Set(order.slice(0,3).map(i=>sl[i].pos));
- const idx=idxFor(sl,an);const rows=[];
+ const idx=q?sl.map((_,i)=>i):idxFor(sl,an);const rows=[];
  if(!idx.length){el.innerHTML=NOWEAK;return;}
- for(const p of DATA.pool){if(!p.vis||!showOut(p))continue;if(p.age>S.f.age||(p.will??0)<S.f.will)continue;if(S.f.free&&!freeOrEnding(p))continue;
-  if(!idx.some(i=>posRating(p,sl[i].pos)>=15))continue;
+ for(const p of q?searchHits():DATA.pool){if(!q){if(!p.vis||!showOut(p))continue;if(p.age>S.f.age||(p.will??0)<S.f.will)continue;if(S.f.free&&!freeOrEnding(p))continue;
+  if(!idx.some(i=>posRating(p,sl[i].pos)>=15))continue;}
   const plW=posRating(p,weak.pos)>=15,pl3=[...weak3].some(x=>posRating(p,x)>=15),free=!p.club,left=daysLeft(p),ending=!free&&left!=null&&left<=365;
   const rec=(plW?40:pl3?15:0)+(free?8:0)+(p.near_league?10:0)+(ending?15:0)+0.3*(p.will||0)+(p.age<=21?5:0);
   const why=[];if(plW)why.push(`Spielt ${PDE[weak.pos]} – dort ist deine schwächste Position`);
   const wi=[...ws.keys()].find(i=>posRating(p,sl[i].pos)>=15);if(wi!=null&&!(plW&&sl[wi].pos===weak.pos))why.push(`Spielt ${PDE[sl[wi].pos]} – dort liegt die Baustelle „${ws.get(wi)}“`);if(p.near_league)why.push('Spielt in einer Liga deines Niveaus');if(free)why.push('Vereinslos – ablösefrei');
   if(ending)why.push(`Vertrag läuft ${mmyyyy(p.end)} aus`);if(p.weaker_league)why.push('Kommt aus einer schwächeren Liga – Wechsel wahrscheinlich');
   if(p.age<=21)why.push(`Jung (${p.age}) – Platz zum Entwickeln`);
-  rows.push({p,rec,why:why.slice(0,2),i:idx.find(i=>posRating(p,sl[i].pos)>=15)});}
+  rows.push({p,rec,why:why.slice(0,2),i:idx.find(i=>posRating(p,sl[i].pos)>=15)??null});}
  const endT=p=>!p.club?-Infinity:p.end?new Date(p.end).getTime():Infinity;
  const sorters={rec:(a,b)=>b.rec-a.rec,will:(a,b)=>(b.p.will||0)-(a.p.will||0)||b.rec-a.rec,young:(a,b)=>a.p.age-b.p.age||b.rec-a.rec,end:(a,b)=>endT(a.p)-endT(b.p)||b.rec-a.rec};
- rows.sort(sorters[sortKey()]);const top=sortKey()==='rec'?mixLeagues(rows,80):rows.slice(0,80);
+ if(!q)rows.sort(sorters[sortKey()]);const top=q?rows.slice(0,80):sortKey()==='rec'?mixLeagues(rows,80):rows.slice(0,80);
+ if(!top.length&&q){el.innerHTML=searchNone();return;}
  if(!top.length){el.innerHTML=`<div class="muted" style="padding:30px;text-align:center">${DATA.meta.scout_area===1?`In deinem Scoutinggebiet (Kein Scouting) gibt es gerade keine passenden vertragslosen Spieler aus ${esc(DATA.meta.nat_name||'deinem Land')}.`:'Keine passenden Kandidaten – Filter lockern (Position, Alter, Wechselchance).'}</div>`;return;}
  el.innerHTML=`<div class="tblw"><table class="tbl"><thead><tr><th>Spieler</th><th>Positionen</th><th>Verein · Liga</th><th>Vertrag bis</th><th class="num">Wechselchance</th><th>Grund</th></tr></thead><tbody>
  ${top.map(x=>{const p=x.p;
@@ -503,29 +516,34 @@ function renderSugAus(el,an){const sl=an.sl,ws=weakSlots(an);
   <td>${posNames(p)||'–'}</td><td>${esc(p.club||'vereinslos')}${outPill(p)}${p.lg?'<div class="psub">'+esc(p.lg)+'</div>':''}</td>
   <td class="psub">${p.end?new Date(p.end).toLocaleDateString('de-DE'):'–'}</td><td class="num"><b>${p.will??'–'} %</b></td>
   <td class="psub" style="max-width:300px">${x.why.map(esc).join('<br>')||'–'}</td></tr>`;}).join('')}</tbody></table></div>
- <p class="note">${rows.length} Spieler passen zu den Positionen deiner Startelf, angezeigt werden die ersten 80. Reihenfolge nur nach dem, was du im Spiel ohne Scouting siehst: Position, Vertrag, Wechselchance, Alter${sortKey()==='rec'?', gemischt über die Ligen':''}.</p>`;}
+ <p class="note">${q?searchNote(rows.length):`${rows.length} Spieler passen zu den Positionen deiner Startelf, angezeigt werden die ersten 80. Reihenfolge nur nach dem, was du im Spiel ohne Scouting siehst: Position, Vertrag, Wechselchance, Alter${sortKey()==='rec'?', gemischt über die Ligen':''}.`}</p>`;}
 function renderSug(){withAnalysis(renderSugNow);}
 function renderSugNow(){const el=document.getElementById('sug');if(!el)return;const an=analyze(),sl=an.sl,f=DATA.meta.finances||{},bud=f.transfer_budget||0;
- if(W.info==='aus')return renderSugAus(el,an);const rep=W.info==='scoutbericht';
- const idx=idxFor(sl,an);const rows=[];
+ if(W.info==='aus')return renderSugAus(el,an);const rep=W.info==='scoutbericht',q=searchQ();
+ const idx=q?sl.map((_,i)=>i):idxFor(sl,an);const rows=[];
  if(!idx.length){el.innerHTML=NOWEAK;return;}
- for(const p of DATA.pool){if(!showOut(p))continue;if(p.age>S.f.age||(p.will??0)<S.f.will)continue;if(S.f.budget&&p.val>bud)continue;
+ if(q)for(const p of searchHits()){   /* Platz, auf dem der Spieler am besten passt; Position vor Eignung */
+  let best=null;for(const i of idx){const s=sl[i],fits=posRating(p,s.pos)>=12||(RELATED[s.pos]||[]).some(x=>posRating(p,x)>=15);
+   const sc=slotScore(p,s),gain=sc-(an.assign[i]?an.assign[i].sc:0);if(!best||fits>best.fits||(fits===best.fits&&sc>best.sc))best={i,sc,gain,fits};}
+  rows.push({p,i:best.i,sc:best.sc,gain:best.gain});}
+ else for(const p of DATA.pool){if(!showOut(p))continue;if(p.age>S.f.age||(p.will??0)<S.f.will)continue;if(S.f.budget&&p.val>bud)continue;
   if(S.f.free&&!freeOrEnding(p))continue;
   let best=null;for(const i of idx){const s=sl[i];if(posRating(p,s.pos)<12&&!(RELATED[s.pos]||[]).some(x=>posRating(p,x)>=15))continue;
    const sc=slotScore(p,s);const cur=an.assign[i]?an.assign[i].sc:0;const gain=sc-cur;if(!best||gain>best.gain)best={i,sc,gain};}
   if(best&&best.gain>0)rows.push({p,...best});}
  const sorters={gain:(a,b)=>b.gain-a.gain,will:(a,b)=>b.p.will-a.p.will||b.gain-a.gain,value:(a,b)=>a.p.val-b.p.val,young:(a,b)=>a.p.age-b.p.age||b.gain-a.gain};
- rows.sort(sorters[sortKey()]);const top=rows.slice(0,80);
+ if(!q)rows.sort(sorters[sortKey()]);const top=rows.slice(0,80);
+ if(!top.length&&q){el.innerHTML=searchNone();return;}
  if(!top.length){el.innerHTML='<div class="muted" style="padding:30px;text-align:center">Keine passenden Kandidaten – Filter lockern (Alter, Wechselchance, Budget).</div>';return;}
  el.innerHTML=`<div class="tblw"><table class="tbl"><thead><tr>${rep?'':'<th>Fit</th>'}<th>Spieler</th><th>Position</th>${rep?'':'<th class="num">+ zur Startelf</th>'}<th>Entwicklung</th>${rep?'<th>Einordnung</th><th>Bericht</th>':''}<th class="num">Wechselchance</th><th class="num">Preis (geschätzt)</th><th class="num">Gehalt/Jahr</th><th>Vertrag</th></tr></thead><tbody>
  ${top.map(x=>{const p=x.p,s=sl[x.i],w=p.will,wc=w>=60?'good':w>=35?'':w>=20?'warn':'bad';
   return`<tr class="click" onclick="openPlayer(${p.id},${x.i})">${rep?'':`<td><div class="fit" style="--v:${Math.round(x.sc)};--c:var(--acc)"><span>${Math.round(x.sc)}</span></div></td>`}
   <td><div class="pname">${esc(p.n)}${outPill(p)}</div><div class="psub">${p.age} J. · ${esc(p.club||'vereinslos')}${p.lg?' · '+esc(p.lg):''}</div></td>
-  <td>${PDE[s.pos]}<div class="psub">${esc(ROLES[s.ip].name)}</div></td>${rep?'':`<td class="num good"><b>+${Math.round(x.gain)}</b></td>`}
+  <td>${PDE[s.pos]}<div class="psub">${esc(ROLES[s.ip].name)}</div></td>${rep?'':x.gain>=0.5?`<td class="num good"><b>+${Math.round(x.gain)}</b></td>`:'<td class="num muted">–</td>'}
   <td class="psub" style="max-width:240px">${esc(p.pot)}</td>${rep?`<td class="psub">${p.rel?esc(p.rel)+' als dein Kader':'–'}</td><td class="psub" style="max-width:260px">${scoutLines(p,s).map(esc).join('<br>')}</td>`:''}<td class="num"><b class="${wc}">${w} %</b></td>
   <td class="num">${money(p.val)}${p.val>bud?'<div><span class="pill b">über Budget</span></div>':''}</td><td class="num">${money(yr(p.wage))}${p.wage>(f.wage_budget_week||0)*0.08?'<div><span class="pill w">teuer</span></div>':''}</td>
   <td class="psub">${p.end?new Date(p.end).toLocaleDateString('de-DE'):'–'}</td></tr>`;}).join('')}</tbody></table></div>
-  <p class="note">${rows.length} Spieler würden die Startelf verbessern, angezeigt werden die ersten 80. Dein Gehaltsbudget ist zu ${Math.round(DATA.squad.reduce((s,p)=>s+(p.wage||0),0)/Math.max(1,f.wage_budget_week||1)*100)} % ausgeschöpft – für Neuzugänge ggf. Gehalt umschichten oder Spieler abgeben.</p>`;}
+  <p class="note">${q?searchNote(rows.length)+' ':`${rows.length} Spieler würden die Startelf verbessern, angezeigt werden die ersten 80. `}Dein Gehaltsbudget ist zu ${Math.round(DATA.squad.reduce((s,p)=>s+(p.wage||0),0)/Math.max(1,f.wage_budget_week||1)*100)} % ausgeschöpft – für Neuzugänge ggf. Gehalt umschichten oder Spieler abgeben.</p>`;}
 
 /* ---------- Spieler-Detail ---------- */
 function openPlayer(id,slotIdx){const own=DATA.squad.find(x=>x.id===id),p=own||DATA.pool.find(x=>x.id===id);if(!p)return;const an=analyze();
@@ -563,7 +581,7 @@ function areas(an){return areaInfo(an).A;}
 function focusKeys(an){return areaInfo(an).F;}
 function focus(an){return new Set(focusKeys(an));}
 function applyRole(i,ph,id){setRole(i,ph==='ip'?0:1,id);WCACHE.clear();}
-function seeTransfers(i){S.f.pos=String(i);save();showSection('transfer');}
+function seeTransfers(i){S.f.pos=String(i);W.q='';save();showSection('transfer');}
 function areaCard(an){const A=areas(an),F=focus(an);
  const pill=b=>b==='gut'?'<span class="pill g">gut</span>':b==='mittel'?'<span class="pill">mittel</span>':b==='schwach'?'<span class="pill b">schwach</span>':'<span class="pill">nicht bewertbar</span>';
  const help=(a,c)=>{const sl=an.sl[c.i],pl=an.assign[c.i]&&an.assign[c.i].p;if(!pl)return'';
@@ -684,7 +702,7 @@ function vSpieler(){const an=analyze();const pos=p=>PK.map((k,i)=>[k,p.pos[i]]).
 /* ================= Programmablauf: geführter Start ================= */
 const DEV=new URLSearchParams(location.search).has('dev');
 let API=null,BOOTED=false;
-const W={view:'boot',state:null,sel:null,sum:null,list:false,pick:'zuletzt',keep:false,busy:false,prog:[0,6,''],error:'',dirVal:'',dirMsg:'',dirOk:false,gameMsg:'',info:'aus'};
+const W={view:'boot',state:null,sel:null,sum:null,list:false,pick:'zuletzt',keep:false,busy:false,prog:[0,6,''],error:'',dirVal:'',dirMsg:'',dirOk:false,gameMsg:'',info:'aus',q:''};
 const PICKS=[['alles','Alles','Kader, Transfers, Taktik, Training, Kaderliste'],['kader','Nur Kaderanalyse','Beste Elf, Schwachstellen'],
  ['transfer','Nur Transfervorschläge','mit Wechselchance'],['taktik','Nur Taktik','Schwachstellen, Trainer, Spielstile'],
  ['training','Nur Trainingsvorschlag','Wochenplan zur Taktik'],['spieler','Nur Kaderliste','alle Spieler mit Attributen']];

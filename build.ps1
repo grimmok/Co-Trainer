@@ -16,11 +16,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Lizenzliste konnte nicht erzeugt werden - es w
 if ($MitSpielstand) { & $python -m pytest tests -q } else { & $python -m pytest tests -q -m 'not save' }
 if ($LASTEXITCODE -ne 0) { throw 'Tests fehlgeschlagen - es wird nichts gebaut.' }
 
-# Eingepackt werden index.html, taktik.js und THIRD_PARTY_LICENSES.txt; dev-data.json und config.json bleiben draußen.
+# Eingepackt werden index.html, taktik.js, suche.js und THIRD_PARTY_LICENSES.txt; dev-data.json und config.json bleiben draußen.
 & $python -m PyInstaller --noconfirm --clean --onefile --windowed --name Kaderkompass `
     --collect-submodules fmsave --copy-metadata fmsave --collect-all backports.zstd `
     --exclude-module setuptools --exclude-module packaging --exclude-module _distutils_hack `
-    --add-data 'cotrainer/ui/index.html;cotrainer/ui' --add-data 'cotrainer/ui/taktik.js;cotrainer/ui' --add-data 'THIRD_PARTY_LICENSES.txt;.' cotrainer/__main__.py
+    --add-data 'cotrainer/ui/index.html;cotrainer/ui' --add-data 'cotrainer/ui/taktik.js;cotrainer/ui' --add-data 'cotrainer/ui/suche.js;cotrainer/ui' --add-data 'THIRD_PARTY_LICENSES.txt;.' cotrainer/__main__.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller ist fehlgeschlagen.' }
 
 $exe = Get-Item (Join-Path $PSScriptRoot 'dist\Kaderkompass.exe')

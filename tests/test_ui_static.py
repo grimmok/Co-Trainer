@@ -140,3 +140,14 @@ def test_program_is_called_kaderkompass():
         assert 'Co-Trainer' not in (ROOT / f).read_text(encoding='utf-8'), f
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')     # nennt den alten Namen nur als Hinweis
     assert readme.startswith('# Kaderkompass') and readme.count('Co-Trainer') == 3
+
+
+def test_transfer_search_is_loaded_and_shipped():
+    """Die Suche der Transfervorschläge liegt in suche.js; jedes eingebundene Skript muss in die .exe."""
+    scripts = re.findall(r'<script src="([^"]+)"', HTML)
+    assert 'suche.js' in scripts
+    build = (ROOT / 'build.ps1').read_text(encoding='utf-8')
+    for s in scripts:
+        if s != 'dev.js':
+            assert f"'cotrainer/ui/{s};cotrainer/ui'" in build, s
+    assert 'id="fq"' in HTML and 'SUCHE.searchPool' in HTML

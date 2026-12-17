@@ -9,7 +9,7 @@ Kaderkompass ist ein Fanprojekt und steht in keiner Verbindung zu Sports Interac
 ## Was Kaderkompass macht
 
 - **Kaderanalyse:** deine beste Startelf für die eigene Taktik, Stärken und Lücken je Position, Finanzen auf einen Blick.
-- **Transfervorschläge:** Spieler, die deine schwächsten Positionen verbessern, mit geschätzter Wechselchance und Marktwert, gefiltert nach deinem Scoutinggebiet.
+- **Transfervorschläge:** Spieler, die deine schwächsten Positionen verbessern, mit geschätzter Wechselchance und Marktwert, gefiltert nach deinem Scoutinggebiet. Mit der Suche findest du Spieler nach Name, Verein, Liga oder Nation.
 - **Taktik:** zeigt die Schwachstellen deiner Taktik in den acht Trainingsbereichen, wer sie verursacht und was hilft (andere Rolle, Training, Transfer), dazu deine Trainerbewertungen und welche Spielstile zu deinem Kader passen.
 - **Training:** eine Trainingswoche mit den echten FM27-Einheiten, abgestimmt auf Spielstil und Baustellen, dazu die Trainingsbewertungen deiner Spieler.
 - **Kaderliste:** alle Spieler deiner ersten Mannschaft mit Positionen, Vertrag und Gehalt.
