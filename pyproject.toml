@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cotrainer"
-version = "1.0.0"
+version = "1.0.1"
 description = "Co-Trainer: liest einen Football-Manager-27-Spielstand und analysiert Kader, Taktik, Transfers und Training."
 readme = "README.md"
 license = "MIT"

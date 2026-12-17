@@ -469,11 +469,11 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 
 1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
-3. **1.0.1 veröffentlichen, sobald der Nutzer zustimmt** (17.12.: erst die offenen Punkte). 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
+3. ~~1.0.1 veröffentlichen~~ am 17.12. vom Nutzer freigegeben: Release https://github.com/grimmok/Co-Trainer/releases/tag/v1.0.1, `Co-Trainer.exe` 12,3 MB, SHA-256 `5ec959d6a2a851844e27769324188c74995c68b0b58e5908a9fa167466784789`. Vorher geprüft: 216 Tests grün; die gebaute `.exe` mit eigenem `APPDATA` gestartet und Osijek2 über den WebView2-Debugport eingelesen (53 s, 0 unbekannte Rollen, keine Konsolenfehler).
 4. ~~Osijek-Rollen~~ erledigt (Punkt 27), alle 22 bestätigt.
 5. Offen und nur mit dem Nutzer lösbar: Reihenfolge der Vertrautheitslisten (Punkt 28, Klärung über ein Spiel mit geänderter Pressingfalle), übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
 
-### Als Nächstes (Stand 15.11. spät, `main` = Version 1.0.0, Release `v1.0.0` auf GitHub, Repo öffentlich, 150 Tests grün)
+### Als Nächstes (Stand 15.11. spät, vor 1.0.1; Punkte 2 und 5 sind teilweise überholt, es gilt „Zuerst“)
 
 1. ~~Veröffentlichen~~ erledigt am 15.11.: Repo öffentlich (Seite, Release und Download ohne Anmeldung geprüft), Ankündigung vom Nutzer gepostet. Aufgeräumt: Sicherungszweige, `refs/original` und Reflog gelöscht, `git gc --prune=now`, Remote-Zweig `teil-4-release` gelöscht.
    - **Nachbesserung:** Den Merge-Commit von PR #1 hatte GitHub mit der privaten E-Mail des Kontos angelegt (Kontoeinstellung „Keep my email addresses private“ aus). Er wurde auf die noreply-Adresse umgeschrieben, `main` per Force-Push ersetzt, Tag `v1.0.0` auf den neuen Merge-Commit `9f2a34e` gesetzt (gleicher Dateistand, Release und `.exe` unverändert). In allen erreichbaren Commits stehen seitdem nur `grimmok` und die noreply-Adresse.
@@ -487,7 +487,7 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
    - ~~Zeilenenden~~ erledigt (Punkt 23). Nach `.\build.ps1` meldete git `THIRD_PARTY_LICENSES.txt` als geändert, obwohl nur die Zeilenenden abweichen (das Skript schreibt LF, git checkt mit CRLF aus). Abhilfe: `.gitattributes` mit `THIRD_PARTY_LICENSES.txt text eol=lf`.
    - Release-Ablauf: Version in `pyproject.toml` und `cotrainer/__init__.py` erhöhen, `.\build.ps1`, SHA-256 mit `Get-FileHash dist\Co-Trainer.exe`, `gh release create vX.Y.Z dist\Co-Trainer.exe --notes-file …` (Token wie in Punkt 6). Release-Text von `v1.0.0` als Vorlage: `gh release view v1.0.0`.
 4. **Vom Nutzer zu bestätigen:** siehe A.7 (offen: Konter-/Ballbesitz-Annäherungen der Stil-Codes, Karte → Tendenz bei `sure:false`, Bereiche und Baustellen-Grenze 0,3 gegen „Taktische Effektivität“, ob in „2 spieltaktik“ die 5-2-3-Taktik die Spieltaktik ist, Stufengrenzen der Trainerbewertungen, Name „Co-Trainer“).
-5. **Mögliche Verbesserungen:** Teamanweisungen aus dem Taktikkopf dekodieren (B.3), Zwischenspeicher fürs Einlesen (zurzeit rund zwei Minuten), Wechselchance für frisch gewechselte Spieler (`club_join_date` unklar), Ligen ohne Namen („Wettbewerb 6026“), „Kein Scouting“ (welche Spieler den Mitarbeitern bekannt sind), signierte `.exe` (entfernt den Windows-Schutzhinweis, kostet ein Zertifikat).
+5. **Mögliche Verbesserungen:** ~~Teamanweisungen~~ (Punkt 29), ~~schnelleres Einlesen~~ (Punkt 26), Wechselchance für frisch gewechselte Spieler (`club_join_date` unklar), ~~Ligen ohne Namen~~ (Punkt 26), „Kein Scouting“ (welche Spieler den Mitarbeitern bekannt sind), signierte `.exe` (entfernt den Windows-Schutzhinweis, kostet ein Zertifikat).
 6. **Stand GitHub und Release (zum Nachschlagen).** GitHub eingerichtet am 15.11.: Remote `origin` = https://github.com/grimmok/Co-Trainer (seit 15.11. öffentlich, MIT-Lizenz aus GitHub übernommen), `main` verfolgt `origin/main`.
    - **Persönliche Daten aus der ganzen Historie entfernt** (Entscheidung des Nutzers, 15.11.): Autor und Committer heißen `grimmok` mit der noreply-Adresse `317344714+grimmok@users.noreply.github.com` (auch der von GitHub angelegte Startcommit); Benutzerpfade stehen als `%USERPROFILE%\…`, der Vorname ist entfernt. Danach Force-Push. `user.email` des Projekts steht auf der noreply-Adresse, `user.name` sollte für neue Commits ebenfalls `grimmok` sein. Die lokalen Sicherungszweige mit den alten Ständen sind gelöscht (Punkt 1).
    - `gh` ist weiter nicht angemeldet. Der Token steht in der Benutzervariable `GITHUB_PERSONAL_ACCESS_TOKEN`; Claude pusht damit über einen einmaligen `http.extraheader` (nichts gespeichert). Der GitHub-MCP-Server sieht den Token erst nach einem Neustart von Claude Code.
@@ -508,7 +508,7 @@ Stand 15.11.: **Teile 1, 2, 2b und 3 sind gebaut und in `main`**, siehe „Was b
 2. ~~Unabhängige Durchsicht des Codes~~ erledigt am 14.11., siehe „Was bisher gemacht wurde“ Punkt 16. Die Korrekturen stecken in der `.exe` (neu gebaut am 15.11.).
 3. ~~Branch `programm-entwurf` nach `main` übernehmen~~ erledigt am 15.11. (in `main` gemergt).
 4. **Zurückgestellte Kleinigkeiten aus Teil 1** (nur auf Wunsch des Nutzers):
-   - Rollenbeschriftungen auf dem Spielfeld überlappen bei benachbarten Spielern (war schon in der alten Seite so).
+   - ~~Rollenbeschriftungen auf dem Spielfeld überlappen bei benachbarten Spielern~~ erledigt (Punkt 26).
    - `app.main` zeigt die WebView2-Meldung bei jedem Startfehler, auch bei einem anderen.
    - Die nachgestellte `Api` des Entwicklermodus (`?dev=1`, rund 12 Zeilen) wird mit ausgeliefert.
    - Alte Spielstände (China 2028) brauchen rund 160 s; es gibt keinen Zwischenspeicher.
