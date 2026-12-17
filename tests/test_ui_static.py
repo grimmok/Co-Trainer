@@ -45,3 +45,76 @@ def test_about_modal_reports_errors():
 def test_pitch_labels_are_short_with_full_names_as_tooltip():
     pitch = HTML[HTML.index('function pitch('):HTML.index('function roleLabel(')]
     assert 'title="' in pitch and 'roleShort(' in pitch
+
+
+# Rollenlisten aus FM27, abgeschrieben von den Screenshots des Nutzers (17.12., Ordner „fm tool/Rollen“)
+FM27_ROLES = {
+    ('ip', 'GK'): 'Torwart|Ballspielender Torwart|Kompromissloser Torwart',
+    ('ip', 'DC'): 'Innenverteidiger|Aufrückender Innenverteidiger|Spielaufbauender Innenverteidiger|Kompromissloser Innenverteidiger',
+    ('ip', 'DL DR'): 'Außenverteidiger|Flügelverteidiger|Inverser Flügelverteidiger|Inverser Außenverteidiger|Spielmachender Flügelverteidiger',
+    ('ip', 'WBL WBR'): 'Flügelverteidiger|Vorgeschobener Flügelverteidiger|Inverser Flügelverteidiger|Spielmachender Flügelverteidiger',
+    ('ip', 'DM'): 'Defensiver Mittelfeldspieler|Tiefer Spielmacher|Abkippender Sechser',
+    ('ip', 'MC'): 'Zentraler Mittelfeldspieler|Offensiver Mittelfeldspieler|Vorgeschobener Spielmacher|Weiter Achter|Halbraumspieler|Spielmacher',
+    ('ip', 'AMC'): 'Offensiver Mittelfeldspieler|Vorgeschobener Spielmacher|Freigeist|Zweiter Stürmer|Halbraumspieler',
+    ('ip', 'AML AMR'): 'Flügelspieler|Inverser Außenstürmer|Äußerer Spielmacher|Außenstürmer|Halbraumflügel',
+    ('ip', 'ST'): 'Hängende Spitze|Mittelstürmer|Zielspieler|Knipser|Halbraumstürmer|Falsche Neun',
+    ('oop', 'GK'): 'Torwart|Libero-Torwart|Linientorwart',
+    ('oop', 'DC'): 'Innenverteidiger|Stoppender Innenverteidiger|Absichernder Innenverteidiger',
+    ('oop', 'DL DR'): 'Außenverteidiger|Pressender Außenverteidiger|Abwartender Außenverteidiger',
+    ('oop', 'WBL WBR'): 'Flügelverteidiger|Pressender Flügelverteidiger|Abwartender Flügelverteidiger',
+    ('oop', 'DM'): 'Defensiver Mittelfeldspieler|Halbverteidiger|Pressender Sechser|Abschirmender Sechser|Flügelsichernder Sechser',
+    ('oop', 'MC'): 'Zentraler Mittelfeldspieler|Pressender Achter|Abschirmender Achter',
+    ('oop', 'ML MR'): 'Äußerer Mittelfeldspieler|Mitarbeitender Außenspieler|Äußerer Umschaltspieler',
+    ('oop', 'AMC'): 'Offensiver Mittelfeldspieler|Mitarbeitender Zehner|Zentraler Umschaltzehner',
+    ('oop', 'AML AMR'): 'Flügelspieler|Mitarbeitender Flügelspieler|Inverser Umschaltflügel|Umschaltflügel',
+    ('oop', 'ST'): 'Mittelstürmer|Mitarbeitender Mittelstürmer|Zentraler Umschaltstürmer|Ausweichender Umschaltstürmer',
+}
+ROLE_LINE = re.compile(r"^R\('(\w+)','([^']+)','(ip|oop|both)','([A-Z ]*)','([A-Za-z ]+)','([A-Za-z ]+)'(?:,'([A-Z ]+)')?\);", re.M)
+
+
+def ui_roles():
+    """id -> (Name, {Phase: Positionen}, Attribute); das letzte Argument sind die Positionen gegen den Ball."""
+    out = {}
+    for rid, name, ph, pos, key, pref, opos in ROLE_LINE.findall(HTML):
+        where = {p: (opos if p == 'oop' and opos else pos).split() for p in ('ip', 'oop') if ph in (p, 'both')}
+        assert rid not in out, rid
+        out[rid] = (name, where, (key + ' ' + pref).split())
+    return out
+
+
+def test_roles_per_position_match_fm27():
+    roles = ui_roles()
+    for (ph, positions), names in FM27_ROLES.items():
+        for pos in positions.split():
+            have = [n for n, where, _ in roles.values() if pos in where.get(ph, [])]
+            assert sorted(have) == sorted(names.split('|')), (ph, pos)
+
+
+def test_every_used_role_exists():
+    from cotrainer import extract
+    roles = ui_roles()
+    used = {r for t in extract.ROLE_DEFAULT.values() for r in t} | {v[0] for v in extract.ROLE_FP.values()}
+    block = HTML.split('const FORMATIONS={')[1].split('\n};')[0]
+    used |= {r for m in re.findall(r"\['[A-Z]+',\d+,\d+,'(\w+)','(\w+)'", block) for r in m}
+    assert used <= set(roles), used - set(roles)
+    names = {rid: v[0] for rid, v in roles.items()}
+    assert {v[2] for v in extract.ROLE_FP.values() if names[v[0]] != v[2]} == set()
+
+
+def test_default_roles_fit_their_position():
+    from cotrainer import extract
+    roles = ui_roles()
+    for pos, (ip, oop) in extract.ROLE_DEFAULT.items():
+        if pos in ('SW', 'ML', 'MR'):
+            continue   # Libero gibt es nicht; die Liste mit Ball für das äußere Mittelfeld fehlt noch
+        assert pos in roles[ip][1]['ip'], (pos, ip)
+        assert pos in roles[oop][1]['oop'], (pos, oop)
+
+
+def test_builtin_formations_use_roles_of_their_position():
+    roles = ui_roles()
+    block = HTML.split('const FORMATIONS={')[1].split('\n};')[0]
+    for pos, ip, oop in re.findall(r"\['([A-Z]+)',\d+,\d+,'(\w+)','(\w+)'", block):
+        if ip not in ('wcb', 'wm'):   # nur in der Dreierkette / Liste aus dem Spiel fehlt noch
+            assert pos in roles[ip][1]['ip'], (pos, ip)
+        assert pos in roles[oop][1]['oop'], (pos, oop)

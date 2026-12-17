@@ -29,7 +29,7 @@ Die Seite soll:
 | `cotrainer/api.py` | Brücke Oberfläche ↔ Python (Klasse `Api`). Das Einlesen läuft in einem Thread und meldet sich über `CT.onProgress`, `CT.onResult`, `CT.onError`. |
 | `cotrainer/app.py`, `cotrainer/__main__.py` | Fenster (pywebview, Edge WebView2). Start: `python -m cotrainer`. |
 | `cotrainer/ui/index.html` | Oberfläche (Vanilla JS): geführter Start in drei Schritten, Ergebnis mit ein-/ausblendbaren Bereichen, hell/dunkel. |
-| `tests/` | 179 Tests (pytest); 21 davon brauchen echte Spielstände (Marke `save`). |
+| `tests/` | 185 Tests (pytest); 21 davon brauchen echte Spielstände (Marke `save`). |
 | `build.ps1` | Führt die Tests aus und baut `dist\Co-Trainer.exe` (PyInstaller, eine Datei). |
 | `pyproject.toml` | Paketdaten und Abhängigkeiten (`zstandard`, `pywebview`; Entwicklung: `pytest`, `pyinstaller`). Python ≥ 3.12 in `.venv`. |
 | `config.json` | Nur noch Entwicklerhilfe für Kontrollläufe in der Konsole (Trainerprofil und Taktik pro Verein aus Screenshots). Das Programm benutzt sie nicht. |
@@ -192,6 +192,15 @@ Nutzerdaten:
     - **Ohne Änderung erledigt:** Ligen ohne Namen gibt es mit fmsave 0.18.7 nicht mehr (Osijek2, Ravenna); Paris hat wirklich keine eigene Taktik gespeichert (auch fmsave findet keine), die Standardformation ist richtig; angrenzende Ligen bei Osijek: First League und Second League, passt zu „HNL und 1. NL“; Nationaltrainer-Spielstände (Südkorea, Curaçao) stammen aus FM26 und werden nicht unterstützt.
     - **Frisch gewechselte Spieler:** nicht lösbar mit den bekannten Feldern. Finotti (lehnt ab) und Luzi (verhandelt) haben denselben Verein und denselben Vertragsbeginn (27.07.2026); `club_join_date` (01.09. bzw. 01.08.) passt nicht zum Spiel.
     - Ganze Suite: 179 Tests grün.
+
+27. **Rollen, Finanzen und „Taktische Effektivität“ mit Screenshots abgeglichen (17.12., Ordner `Pictures\fm tool` und `Rollen`).**
+    - **Osijek:** 21 von 22 Rollen erkannt (vorher 5). 14 neue Fingerabdrücke in `ROLE_FP`. Offen: Rolle mit Ball am rechten Flügel (Dolček, `('ip', 5, ((7,), (27,), (43,), (45,), (49,), (55,)))`), auf keinem Bild zu sehen.
+    - **Fehler behoben:** „Defensiver Mittelfeldspieler“ und „Abschirmender Sechser“ gegen den Ball waren in `ROLE_FP` vertauscht, auch bei Ravenna. Belege: Screenshots (Petrusenko As6, Vrbančić DM) und fmsave (Bit 47 = „Defensive Midfielder“). Die Angabe in Punkt 25, fmsave widerspreche keiner bestätigten Rolle, war deshalb falsch.
+    - **Rollenlisten:** Namen und Auswahl je Position und Phase entsprechen jetzt FM27 (`FM27_ROLES` in `tests/test_ui_static.py`, abgeschrieben). Entfallen: Box-to-Box und „Kanal-Stürmer“; „Freie Rolle“ heißt „Freigeist“. Gegen den Ball richtet sich die Auswahl nach der Position gegen den Ball (`opos`, `s.op`). Die Schlüsselattribute sind weiterhin eigene Einschätzungen, nur „Ausweichender Umschaltstürmer“ stammt aus dem Spiel. Auf den Bildern stehen sie auch für die elf gerade gewählten Rollen und könnten übernommen werden (ändert die Bewertungen).
+    - Noch ohne Liste aus dem Spiel: äußeres Mittelfeld mit Ball, Dreierkette (Halbraumverteidiger).
+    - **Fingerabdrücke:** Spieleranweisungen stehen mit in den Unterblöcken, dieselbe Rolle hat also mehrere Fingerabdrücke (Innenverteidiger, Flügelspieler, Äußerer Mittelfeldspieler). Der letzte Unterblock enthält oft Rolle + Ausrichtung (53–55): mit Ball 32 TW, 33 IV, 34 AV, 35 FV, 36 DM, 37 ZM, 39 FL, 43 MS; gegen den Ball 41–43 AV/PrAV/AbAV, 47 DM, 50 As6 in der Reihenfolge der Liste im Spiel. Noch nicht zum Erkennen benutzt.
+    - **Finanzen bestätigt:** Transferbudget 499.998 €, garantiertes Mindestbudget nächste Saison 6.908.975 € (Spiel: 6,9 Mio. €), Gehaltskosten 2,37 Mio. €. FM27 schneidet Beträge ab, statt zu runden; `money()` macht das jetzt auch.
+    - **„Taktische Effektivität“ misst etwas anderes:** Das Spiel zeigt, wie gut die Taktik eingeübt ist (von 12 Segmenten ungefähr: Formation mit Ball 6, Chancen kreieren 5, Formation ohne Ball 5, Spielaufbau und Pressingintensität 4–5, Passstil, Pressinglinie und Pressingfalle 3). Co-Trainer bewertet die Attribute der Spieler und nannte Formation ohne Ball, Spielaufbau und Formation mit Ball als Baustellen. Die Grenze 0,3 lässt sich damit nicht bestätigen; ein Hinweis steht in der Taktikansicht. Für den Trainingsplan wären die Werte aus dem Spiel besser, sie sind im Spielstand noch nicht gefunden.
 
 ## Erkenntnisse zum Spielstand-Format
 
@@ -395,9 +404,9 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 - ~~**Paris-Spielstand ohne eigene Taktik**~~ geklärt (Punkt 26): In `tactics_man` stehen nur Formationsvorlagen. Das Programm nimmt dann die Standardformation 4-2-3-1 (`default_tactic`), ein Konsolenlauf mit `config.json` die Taktik von dort. Warum das so ist, ist ungeklärt.
 - ~~**Spielstände ohne gefundenen Kader**~~ geklärt (Punkt 26). War: Bei Nationaltrainer-Karrieren (Südkorea 2028, Curaçao) und bei zwei menschlichen Managern (`Trainertest .fm`) findet der Leser keinen eigenen Kader; das Programm meldet das im Klartext (`require_squad`). Bei den alten Karrieren greifen außerdem die Muster für Scoutinggebiet und teils Trainerwerte nicht.
 - **Fester Port 47127** für die Oberfläche (`UI_PORT` in `app.py`): Ist er belegt, vergisst das Programm für diesen Lauf Rollenwahl, Filter und sichtbare Bereiche.
-- **Nur 19 Rollen bekannt:** Bekannt sind nur die Rollen der aktuellen Taktik. Alle anderen erscheinen als „?“ mit Standardrolle. Der Rollentest läuft, siehe „Nächste Schritte“.
-- **Zuordnung ZOM-Rolle unsicher:** Für die Rolle mit Ball am ZOM (Kürzel „F“) ist „Freie Rolle“ angenommen. Der genaue FM27-Name ist unbestätigt (in `lang_db` fehlen u. a. die IDs 1810, 1826, 1828–1833, 1848, 1870).
-- **Unbekannter Einfluss der Spieleranweisungen:** Ob individuelle Spieleranweisungen die Unterblöcke verändern und damit den Fingerabdruck brechen, ist ungeprüft.
+- **Nicht alle Rollen bekannt:** Bekannt sind nur die Rollen aus den Taktiken von Ravenna und Osijek. Alle anderen erscheinen als „?“ mit Standardrolle. Der Rollentest läuft, siehe „Nächste Schritte“.
+- ~~**Zuordnung ZOM-Rolle unsicher**~~ geklärt, sie heißt „Freigeist“ (Punkt 27). War: Für die Rolle mit Ball am ZOM (Kürzel „F“) ist „Freie Rolle“ angenommen. Der genaue FM27-Name ist unbestätigt (in `lang_db` fehlen u. a. die IDs 1810, 1826, 1828–1833, 1848, 1870).
+- ~~**Unbekannter Einfluss der Spieleranweisungen**~~ geklärt: ja, sie verändern ihn (Punkt 27). War: Ob individuelle Spieleranweisungen die Unterblöcke verändern und damit den Fingerabdruck brechen, ist ungeprüft.
 - **Fehlende Spieler:** Beim eigenen Leser (Rückfall) fehlen einzelne Spieler, z. B. Otávio und Ikoné bei Paris, und Leihspieler werden nicht immer erkannt. Mit fmsave als Quelle ist das gelöst.
 - ~~**Einlesen dauert rund zwei Minuten**~~ behoben (Punkt 26): Beide Leser (fmsave und der eigene) entpacken den Spielstand je einmal.
 - **Nicht ausgelesen werden:** Scoutingbudget, Staffattribute anderer Trainer, Teamanweisungen (fmsave liest Scoutingbudget und Staffattribute). Die Ligastufe wird nur aus der Vereinsreputation abgeleitet.
@@ -417,8 +426,8 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
 3. **1.0.1 veröffentlichen, sobald der Nutzer zustimmt** (17.12.: erst die offenen Punkte). 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
-4. Osijek-Rollen vom Nutzer bestätigen lassen (Vorschläge aus fmsave 0.18.7), dann in `ROLE_FP` eintragen. Am einfachsten: Screenshots des Taktikbildschirms mit und gegen den Ball, das klärt alle 17 unbekannten Rollen auf einmal.
-5. Offen und nur mit dem Nutzer lösbar: Teamanweisungen und übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), „Mindestbudget nächste Saison“ (Screenshot), Vergleich der Bereiche mit „Taktische Effektivität“ (Screenshot), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
+4. ~~Osijek-Rollen~~ bis auf eine erledigt (Punkt 27): Rolle mit Ball des rechten Flügelspielers (Dolček) erfragen und eintragen.
+5. Offen und nur mit dem Nutzer lösbar: Teamanweisungen und übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
 
 ### Als Nächstes (Stand 15.11. spät, `main` = Version 1.0.0, Release `v1.0.0` auf GitHub, Repo öffentlich, 150 Tests grün)
 

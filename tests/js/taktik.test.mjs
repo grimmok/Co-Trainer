@@ -225,3 +225,25 @@ test('sessionOrder: Feedback vor Baustellen vor Grundliste, Baustellen außerhal
   const ip = ['Passstil','Spielaufbau','Formation mit Ball','Chancen kreieren'];
   assert.deepEqual(T.sessionOrder(ip, [A('aufbau'), A('pass')], 'ip', []), ['Spielaufbau','Passstil','Formation mit Ball','Chancen kreieren']);
 });
+
+test('helpFor: Positionen gegen den Ball können von denen mit Ball abweichen (opos)', () => {
+  const R2 = {cm:ROLES.cm, am:{name:'Offensiver Mittelfeldspieler',ph:'both',pos:['AMC','MC'],opos:['AMC'],key:['Fla']}};
+  const area = k => T.AREAS.find(x => x.key === k), p = pl(1, {...all(5), Fla:20});
+  const kinds = k => T.helpFor(area(k), {weak:[]}, p, {pos:'MC',op:'MC',ip:'cm',oop:'cm'}, R2, {}).map(h => h.kind);
+  assert.ok(kinds('chancen').includes('rolle'));
+  assert.ok(!kinds('intens').includes('rolle'));
+});
+
+test('Geldbeträge werden wie im Spiel abgeschnitten, nicht gerundet (Screenshots Osijek 17.12.)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../../cotrainer/ui/index.html', import.meta.url), 'utf-8');
+  const src = html.match(/function money\(v\)\{.*\}/)[0];
+  const money = new Function('nf', src + ';return money;')(new Intl.NumberFormat('de-DE'));
+  assert.equal(money(499998), '499K €');
+  assert.equal(money(45680 * 52), '2,37 Mio. €');
+  assert.equal(money(2620000), '2,62 Mio. €');
+  assert.equal(money(1150000), '1,15 Mio. €');
+  assert.equal(money(-499998), '-499K €');
+  assert.equal(money(416), '416 €');
+  assert.equal(money(null), '–');
+});

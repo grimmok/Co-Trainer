@@ -403,26 +403,42 @@ POS_XY = {'GK': (50, 93), 'SW': (50, 85), 'DR': (86, 72), 'DL': (14, 72), 'DC': 
           'AML': (15, 30), 'AMC': (50, 31), 'ST': (50, 11)}
 SIDE_DX = {'DC': 14, 'DM': 13, 'MC': 20, 'AMC': 13, 'ST': 13}
 # Rollen-Fingerabdruck: (Phase, Rollengruppen-Bit, Bitfolge der Unterblöcke) -> (Rolle, Kürzel, FM27-Name)
-# Abgeglichen mit der Taktik aus den Screenshots (u. a. ST: Halbraumstürmer / Mittelstürmer).
+# Abgeglichen mit der Taktik aus den Screenshots (u. a. ST: Halbraumstürmer / Mittelstürmer; Osijek 17.12.).
+# Dieselbe Rolle kann mehrere Fingerabdrücke haben: Spieleranweisungen stehen mit in den Unterblöcken.
 ROLE_FP = {
+    ('ip', 0, ((32, 53),)): ('gk', 'TW', 'Torwart'),
     ('ip', 0, ((12,), (44, 54))): ('bpgk', 'BTW', 'Ballspielender Torwart'),
+    ('ip', 2, ((3,), (34, 54))): ('fb', 'AV', 'Außenverteidiger'),
+    ('ip', 2, ((3,), (35, 54))): ('wb', 'FV', 'Flügelverteidiger'),
     ('ip', 2, ((3,), (38,), (44,), (52,), (53,))): ('ifb', 'IAV', 'Inverser Außenverteidiger'),
     ('ip', 1, ((24,), (53, 56))): ('bpcb', 'SpIV', 'Spielaufbauender Innenverteidiger'),
+    ('ip', 1, ((33, 53),)): ('cb', 'IV', 'Innenverteidiger'),
     ('ip', 1, ((24,), (33, 53))): ('cb', 'IV', 'Innenverteidiger'),
+    ('ip', 4, ((7,), (10,), (18,), (33,), (36, 53))): ('dm', 'DM', 'Defensiver Mittelfeldspieler'),
     ('ip', 4, ((5,), (7,), (15,), (39,), (47, 54))): ('dlp', 'TSm', 'Tiefer Spielmacher'),
+    ('ip', 5, ((7,), (16,), (46,), (37, 54))): ('cm', 'ZM', 'Zentraler Mittelfeldspieler'),
+    ('ip', 5, ((15,), (28,), (57,), (54,))): ('mp', 'Spm', 'Spielmacher'),
     ('ip', 5, ((7,), (16,), (46,), (47,), (57,), (54,))): ('mp', 'Spm', 'Spielmacher'),
-    ('ip', 5, ((9,), (16,), (17,), (32,), (47,), (56,), (55,))): ('fr', 'F', 'Freie Rolle'),
+    ('ip', 5, ((9,), (16,), (17,), (32,), (47,), (56,), (55,))): ('fr', 'F', 'Freigeist'),
     ('ip', 6, ((7,), (10,), (17,), (27,), (45,), (49,), (55,))): ('wf', 'AS', 'Außenstürmer'),
     ('ip', 6, ((7,), (10,), (27,), (39, 54))): ('w', 'FL', 'Flügelspieler'),
+    ('ip', 7, ((17,), (39, 54))): ('w', 'FL', 'Flügelspieler'),
+    ('ip', 11, ((18,), (43, 55))): ('cf', 'MS', 'Mittelstürmer'),
     ('ip', 10, ((11,), (31,), (55, 63))): ('hsf', 'HRS', 'Halbraumstürmer'),
+    ('oop', 0, ((32, 54),)): ('gk', 'TW', 'Torwart'),
     ('oop', 0, ((1,), (32, 54))): ('gk', 'TW', 'Torwart'),
+    ('oop', 9, ((41, 53),)): ('fb', 'AV', 'Außenverteidiger'),
     ('oop', 9, ((10,), (42, 54))): ('pfb', 'PrAV', 'Pressender Außenverteidiger'),
     ('oop', 9, ((11,), (43, 53))): ('hfb', 'AbAV', 'Abwartender Außenverteidiger'),
     ('oop', 3, ((35, 53),)): ('cb', 'IV', 'Innenverteidiger'),
-    ('oop', 15, ((18,), (50, 53))): ('dm', 'DM', 'Defensiver Mittelfeldspieler'),
-    ('oop', 15, ((20,), (47, 53))): ('sdm', 'As6', 'Abschirmender Sechser'),
+    # DM und As6 waren bis 17.12. vertauscht (Beleg: Osijek, Petrusenko As6, Vrbančić DM; fmsave nennt 47 „Defensive Midfielder“)
+    ('oop', 15, ((20,), (47, 53))): ('dm', 'DM', 'Defensiver Mittelfeldspieler'),
+    ('oop', 15, ((18,), (50, 53))): ('sdm', 'As6', 'Abschirmender Sechser'),
     ('oop', 20, ((27,), (43,), (53,))): ('tcf', 'MaMS', 'Mitarbeitender Mittelstürmer'),
+    ('oop', 35, ((36,), (38,), (54,))): ('twm', 'ÄMF', 'Äußerer Mittelfeldspieler'),
+    ('oop', 35, ((38,), (39,), (54,))): ('twm', 'ÄMF', 'Äußerer Mittelfeldspieler'),
     ('oop', 35, ((38,), (54,))): ('twm', 'ÄMF', 'Äußerer Mittelfeldspieler'),
+    ('oop', 42, ((45,), (55,))): ('osf', 'AUS', 'Ausweichender Umschaltstürmer'),
     ('oop', 42, ((43,), (54,))): ('cfo', 'MS', 'Mittelstürmer'),
 }
 # Stil-Code im Taktikkopf -> Schlüssel in STYLES (ui/index.html). Die Codes sind rückwärts geschriebene englische Kürzel.
@@ -542,7 +558,8 @@ def read_tactics(frames, names):
                 side = {0x20: ' rechts', 0x10: ' links'}.get(a['side'], '')
                 for kk, r, ph in ((k_ip, ip, 'mit Ball'), (k_oop, oop, 'gegen Ball')):
                     print(f'  {a["pos"] + side:12} {ph:11} {r[2] if r else "UNBEKANNT":34} {kk!r}')
-            d_ip, d_oop = ROLE_DEFAULT.get(a['pos'], ('cm', 'cm'))
+            d_ip = ROLE_DEFAULT.get(a['pos'], ('cm', 'cm'))[0]
+            d_oop = ROLE_DEFAULT.get(b['pos'], ('cm', 'cm'))[1]
             x, y = POS_XY[a['pos']]
             dx = SIDE_DX.get(a['pos'], 0)
             x += dx if a['side'] == 0x20 else -dx if a['side'] == 0x10 else 0

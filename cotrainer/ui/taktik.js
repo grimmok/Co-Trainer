@@ -64,7 +64,7 @@
     const curMean = mean(cur);
     let best = null, bestMean = null;
     for (const [id, r] of Object.entries(roles || {})) {
-      if (id === curId || !r.pos.includes(slotPos) || !(r.ph === area.phase || r.ph === 'both')) continue;
+      if (id === curId || !((area.phase === 'oop' && r.opos) || r.pos).includes(slotPos) || !(r.ph === area.phase || r.ph === 'both')) continue;
       const m = mean(r);
       if (m !== null && (bestMean === null || m > bestMean)) { best = {id, r}; bestMean = m; }
     }

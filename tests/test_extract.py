@@ -1,6 +1,8 @@
 import datetime
 import os
 
+import struct
+
 import pytest
 from cotrainer import extract
 
@@ -600,6 +602,11 @@ def test_club_finances_balance_old_and_27_2(neu):
 @pytest.mark.save
 def test_osijek_27_2_1_reads_tactic_scouting_and_balance(osijek_27_2_save):
     data = extract.analyse(osijek_27_2_save)
+    # Rollen aus den Screenshots vom 17.12.; nur die Rolle mit Ball am rechten Flügel ist noch unbekannt
+    abbr = {(s[0], s[1]): (s[5], s[6]) for s in data['tactic']['slots']}
+    assert abbr == {('GK', 50): ('TW', 'TW'), ('DR', 86): ('AV', 'AV'), ('DC', 64): ('IV', 'IV'), ('DC', 36): ('IV', 'IV'),
+                    ('DL', 14): ('FV', 'AV'), ('DM', 50): ('DM', 'As6'), ('MC', 70): ('Spm', 'DM'), ('MC', 30): ('ZM', 'MaMS'),
+                    ('AMR', 85): ('?', 'ÄMF'), ('AML', 15): ('FL', 'ÄMF'), ('ST', 50): ('MS', 'AUS')}
     m = data['meta']
     assert m['source'] == 'fmsave' and m['club'] == 'NK Osijek' and len(data['squad']) >= 20
     assert m['scout_area'] == 7 and m['finances']['balance'] > 0
@@ -711,3 +718,31 @@ def test_manager_without_club_gets_a_clear_message(monkeypatch):
     with pytest.raises(extract.SaveReadError, match='keinen Verein'):
         extract.require_club(s)
     extract.require_club(dict(manager='A', club='B'))
+
+
+def _slot_entry(pos, side, grp, subs):
+    def mask(bits): return sum(1 << b for b in bits)
+    out = b'\x44\x00\x02' + struct.pack('<HH', pos, side) + b'\x00\x01\x01' + struct.pack('<IQ', len(subs), mask([grp]))
+    return out + b''.join(b'\x02\x02\x02' + bytes(8) + b'\xff' + bytes(4) + struct.pack('<Q', mask(s)) for s in subs)
+
+
+def test_osijek_roles_confirmed_by_screenshots():
+    # Screenshots vom 17.12.: Petrusenko (DM) ist gegen den Ball „As6“, Vrbančić (ZM rechts) „DM“.
+    fp = extract.ROLE_FP
+    assert fp[('oop', 15, ((18,), (50, 53)))][1] == 'As6'
+    assert fp[('oop', 15, ((20,), (47, 53)))][1] == 'DM'
+    assert fp[('ip', 5, ((15,), (28,), (57,), (54,)))][1] == 'Spm'
+    assert fp[('ip', 5, ((7,), (16,), (46,), (37, 54)))][1] == 'ZM'
+    assert fp[('ip', 2, ((3,), (35, 54)))][1] == 'FV'
+    assert fp[('ip', 2, ((3,), (34, 54)))][1] == 'AV'
+    assert fp[('oop', 42, ((45,), (55,)))][1] == 'AUS'
+
+
+def test_unknown_role_gets_default_of_its_own_phase_position():
+    # ZM, der gegen den Ball Stürmer ist: Ersatzrolle muss eine Stürmerrolle sein, nicht „Zentraler Mittelfeldspieler“
+    entries = [_slot_entry(0x400, 0, 60, [(1,)]), _slot_entry(0x4000, 0, 60, [(1,)])] * 11
+    name = b'Test'
+    head = b'\x22\x44\x00\x1b\x00\x00\x00\x00' + struct.pack('<I', len(name)) + name + bytes(16)
+    t = extract.read_tactics({0: head + b''.join(entries)}, {'tactics_man': 0})
+    assert len(t) == 1 and t[0]['unknown'] == 22
+    assert t[0]['slots'][0][3:5] == ['cm', 'cfo']

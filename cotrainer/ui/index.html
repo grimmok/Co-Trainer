@@ -156,67 +156,84 @@ const PDE={GK:'TW',SW:'LIB',DL:'LV',DC:'IV',DR:'RV',DM:'DM',ML:'LM',MC:'ZM',MR:'
 const RELATED={GK:[],DC:['DM'],DL:['WBL'],DR:['WBR'],WBL:['DL','ML'],WBR:['DR','MR'],DM:['MC','DC'],MC:['DM','AMC'],ML:['AML','WBL'],MR:['AMR','WBR'],AMC:['MC','ST'],AML:['ML','ST','AMR'],AMR:['MR','ST','AML'],ST:['AMC']};
 
 const ROLES={};
-function R(id,name,ph,pos,key,pref){ROLES[id]={id,name,ph,pos:pos.split(' '),key:key.split(' '),pref:pref.split(' ')};}
+/* Rollen je Position wie in FM27 (Rollenlisten im Spiel, Screenshots des Nutzers vom 17.12.; tests/test_ui_static.py prüft sie).
+   Letztes Argument: Positionen gegen den Ball, wenn sie von denen mit Ball abweichen. Die Schlüsselattribute sind
+   bis auf „Ausweichender Umschaltstürmer“ (aus dem Spiel) eigene Einschätzungen. */
+function R(id,name,ph,pos,key,pref,opos){ROLES[id]={id,name,ph,pos:pos.split(' '),opos:(opos||pos).split(' '),key:key.split(' '),pref:pref.split(' ')};}
 R('gk','Torwart','both','GK','Han Ref Pos','Aer Cmd Com One Cnt Agi');
 R('bpgk','Ballspielender Torwart','ip','GK','Pas Kic Dec','Fir Tec Cmp Vis');
-R('sk','Mitspielender Torwart','oop','GK','TRO One Dec','Acc Ant Cmd Ref Cmp');
+R('nngk','Kompromissloser Torwart','ip','GK','Kic Han Pos','Aer Cmd Com Cnt');
+R('sk','Libero-Torwart','oop','GK','TRO One Dec','Acc Ant Cmd Ref Cmp');
+R('lgk','Linientorwart','oop','GK','Ref Han Pos','One Agi Cnt');
 R('cb','Innenverteidiger','both','DC','Mar Tck Pos','Hea Jum Str Ant Cnt Dec');
-R('bpcb','Spielaufbauender IV','ip','DC','Pas Vis Dec','Fir Tec Cmp');
-R('nncb','Kompromissloser IV','ip','DC','Hea Str Tck','Jum Bra Mar');
-R('wcb','Breiter IV','ip','DC','Pac Pas Pos','Cro Dri Acc Sta');
-R('scb','Herausrückender IV','oop','DC','Tck Str Dec','Agg Bra Ant Acc');
-R('ccb','Absichernder IV','oop','DC','Pac Pos Dec','Ant Acc Cnt');
+R('acb','Aufrückender Innenverteidiger','ip','DC','Pas Fir Dec','Tec Vis Cmp Pos');
+R('bpcb','Spielaufbauender Innenverteidiger','ip','DC','Pas Vis Dec','Fir Tec Cmp');
+R('nncb','Kompromissloser Innenverteidiger','ip','DC','Hea Str Tck','Jum Bra Mar');
+/* nur in der Dreierkette, deshalb ohne Position: wird nicht vorgeschlagen */
+R('wcb','Halbraumverteidiger','ip','','Pac Pas Pos','Cro Dri Acc Sta');
+R('scb','Stoppender Innenverteidiger','oop','DC','Tck Str Dec','Agg Bra Ant Acc');
+R('ccb','Absichernder Innenverteidiger','oop','DC','Pac Pos Dec','Ant Acc Cnt');
 R('fb','Außenverteidiger','both','DL DR','Tck Mar Pos','Ant Cnt Tea Pac');
 R('ifb','Inverser Außenverteidiger','ip','DL DR','Pas Pos Dec','Fir Cmp Tec Tea');
 R('pfb','Pressender Außenverteidiger','oop','DL DR','Wor Sta Tck','Agg Ant Acc Pac');
 R('hfb','Abwartender Außenverteidiger','oop','DL DR','Pos Mar Dec','Tck Cnt Ant');
-R('wb','Flügelverteidiger','both','WBL WBR','Sta Wor Cro','Tck Pac Acc OtB Tea');
-R('awb','Offensiver Flügelverteidiger','ip','WBL WBR','Cro Pac Sta','Dri OtB Acc Tec');
-R('iwb','Einrückender Flügelverteidiger','ip','WBL WBR','Pas Dec Sta','Fir Cmp Tec Tea');
+R('wb','Flügelverteidiger','both','DL DR WBL WBR','Sta Wor Cro','Tck Pac Acc OtB Tea','WBL WBR');
+R('awb','Vorgeschobener Flügelverteidiger','ip','WBL WBR','Cro Pac Sta','Dri OtB Acc Tec');
+R('iwb','Inverser Flügelverteidiger','ip','DL DR WBL WBR','Pas Dec Sta','Fir Cmp Tec Tea');
+R('pmwb','Spielmachender Flügelverteidiger','ip','DL DR WBL WBR','Pas Vis Dec','Fir Tec Cmp Tea');
+R('pwb','Pressender Flügelverteidiger','oop','WBL WBR','Wor Sta Tck','Agg Ant Acc Pac');
+R('hwb','Abwartender Flügelverteidiger','oop','WBL WBR','Pos Mar Dec','Tck Cnt Ant');
 R('dm','Defensiver Mittelfeldspieler','both','DM','Tck Pos Dec','Mar Ant Cnt Tea');
 R('dlp','Tiefer Spielmacher','ip','DM','Pas Vis Dec','Fir Tec Cmp Tea');
 R('hb','Abkippender Sechser','ip','DM','Pos Pas Dec','Mar Tck Cmp Hea');
-R('sdm','Abschirmender Sechser','oop','DM MC','Pos Dec Mar','Ant Cnt Tea');
-R('pdm','Pressing-Sechser','oop','DM','Wor Tck Sta','Agg Ant Acc');
+R('hbd','Halbverteidiger','oop','DM','Pos Mar Tck','Ant Dec Hea Str');
+R('sdm','Abschirmender Sechser','oop','DM','Pos Dec Mar','Ant Cnt Tea');
+R('pdm','Pressender Sechser','oop','DM','Wor Tck Sta','Agg Ant Acc');
+R('wdm','Flügelsichernder Sechser','oop','DM','Pos Sta Tck','Acc Ant Wor Tea');
 R('cm','Zentraler Mittelfeldspieler','both','MC','Pas Dec Wor','Fir Tck Tea Sta');
 R('mp','Spielmacher','ip','MC','Pas Vis Fir','Tec Dec Cmp');
-R('b2b','Box-to-Box','ip','MC','Sta Wor OtB','Pas Tck Fin Lon');
-R('chm','Halbraum-Achter','ip','MC','OtB Dri Pac','Acc Fir Fin Tec');
-R('pcm','Pressing-Achter','oop','MC','Wor Sta Tck','Agg Ant Acc');
+R('wcm','Weiter Achter','ip','MC','Sta Wor OtB','Pas Dri Cro Pac');
+R('chm','Halbraumspieler','ip','MC AMC','OtB Dri Pac','Acc Fir Fin Tec');
+R('pcm','Pressender Achter','oop','MC','Wor Sta Tck','Agg Ant Acc');
 R('scm','Abschirmender Achter','oop','MC','Pos Dec Mar','Tck Ant Cnt');
-R('wm','Außenbahnspieler','both','ML MR','Wor Cro Sta','Pas Tea Pac Tck');
-R('twm','Äußerer Mittelfeldspieler','oop','ML MR AML AMR','Wor Sta Mar','Tck Pos Tea');
-R('am','Offensiver Mittelfeldspieler','both','AMC','Pas OtB Fir','Tec Dec Vis Lon');
-R('ap','Offensiver Spielmacher','ip','AMC','Vis Pas Fir','Tec Dec Cmp Fla');
-R('fr','Freie Rolle','ip','AMC','Vis Dri OtB','Fla Tec Pas Fir');
-R('tam','Mitverteidigender Zehner','oop','AMC','Wor Sta Mar','Tck Tea');
+R('wm','Äußerer Mittelfeldspieler','ip','ML MR','Wor Cro Sta','Pas Tea Pac Tck');
+R('twm','Äußerer Mittelfeldspieler','oop','ML MR','Wor Sta Mar','Tck Pos Tea');
+R('trwm','Mitarbeitender Außenspieler','oop','ML MR','Wor Sta Tck','Mar Pos Tea Agg');
+R('owm','Äußerer Umschaltspieler','oop','ML MR','Pac OtB Fir','Acc Dri Ant');
+R('am','Offensiver Mittelfeldspieler','both','AMC MC','Pas OtB Fir','Tec Dec Vis Lon','AMC');
+R('ap','Vorgeschobener Spielmacher','ip','AMC MC','Vis Pas Fir','Tec Dec Cmp Fla');
+R('fr','Freigeist','ip','AMC','Vis Dri OtB','Fla Tec Pas Fir');
+R('ss','Zweiter Stürmer','ip','AMC','OtB Fin Fir','Dri Tec Cmp');
+R('tam','Mitarbeitender Zehner','oop','AMC','Wor Sta Mar','Tck Tea');
+R('oam','Zentraler Umschaltzehner','oop','AMC','OtB Pac Dec','Acc Ant Fir');
 R('w','Flügelspieler','both','AML AMR','Cro Dri Pac','Acc Tec Agi OtB');
-R('iw','Inverser Flügelspieler','ip','AML AMR','Dri Pas OtB','Tec Fir Acc Vis');
-R('wp','Flügel-Spielmacher','ip','AML AMR','Pas Vis Fir','Tec Dec Cmp');
-R('if','Inverser Flügelstürmer','ip','AML AMR','Fin Dri OtB','Acc Tec Cmp Fir');
+R('iw','Halbraumflügel','ip','AML AMR','Dri Pas OtB','Tec Fir Acc Vis');
+R('wp','Äußerer Spielmacher','ip','AML AMR','Pas Vis Fir','Tec Dec Cmp');
+R('if','Inverser Außenstürmer','ip','AML AMR','Fin Dri OtB','Acc Tec Cmp Fir');
 R('wf','Außenstürmer','ip','AML AMR','Fin OtB Pac','Acc Dri Cmp');
+R('tw','Mitarbeitender Flügelspieler','oop','AML AMR','Wor Sta Mar','Tck Pos Tea');
+R('wow','Umschaltflügel','oop','AML AMR','Pac OtB Fir','Acc Dri');
+R('iow','Inverser Umschaltflügel','oop','AML AMR','OtB Pac Ant','Acc Fir Fin');
+R('cf','Mittelstürmer','ip','ST','Fin OtB Fir','Cmp Ant Hea Tec');
 R('hsf','Halbraumstürmer','ip','ST','OtB Dri Fin Tec Fir','Wor Acc Cmp');
-R('ss','Zweite Spitze','ip','ST AMC','OtB Fin Fir','Dri Tec Cmp');
-R('tw','Mitverteidigender Flügelspieler','oop','AML AMR','Wor Sta Mar','Tck Pos Tea');
-R('wow','Außen-Anspielstation','oop','AML AMR','Pac OtB Fir','Acc Dri');
-R('cf','Mittelstürmer','both','ST','Fin OtB Fir','Cmp Ant Hea Tec');
 R('tf','Zielspieler','ip','ST','Hea Str Fir','Jum Bra Tea');
-R('p','Torjäger','ip','ST','Fin OtB Pac','Ant Cmp Acc');
+R('p','Knipser','ip','ST','Fin OtB Pac','Ant Cmp Acc');
 R('dlf','Hängende Spitze','ip','ST','Fir Pas Str','Tec Dec Vis Tea');
 R('f9','Falsche Neun','ip','ST','Pas Vis Fir','Tec Dec Dri OtB');
-R('chf','Kanal-Stürmer','ip','ST','Pac OtB Wor','Acc Sta Fin');
-R('tcf','Mitarbeitender Mittelstürmer','oop','ST AMC','Wor Sta Mar','Agg Tck');
-R('cfo','Mittelstürmer (gegen den Ball)','oop','ST','Ant Dec Wor','Cnt Tea');
+R('cfo','Mittelstürmer','oop','ST','Ant Dec Wor','Cnt Tea');
+R('tcf','Mitarbeitender Mittelstürmer','oop','ST','Wor Sta Mar','Agg Tck');
+R('ocf','Zentraler Umschaltstürmer','oop','ST','OtB Ant Dec','Pac Cmp Fir');
+R('osf','Ausweichender Umschaltstürmer','oop','ST','OtB Ant Dec','Tea Pac Cnt');
 
 /* Formationen: [Position, x, y, Rolle mit Ball, Rolle gegen den Ball] */
 const FORMATIONS={
  '4-1-1-3-1 DM Breit':[['GK',50,93,'bpgk','sk'],['DL',14,70,'ifb','fb'],['DC',36,77,'bpcb','cb'],['DC',64,77,'cb','ccb'],['DR',86,70,'fb','fb'],['DM',50,61,'dlp','sdm'],['MC',50,46,'mp','pcm'],['AML',15,30,'iw','tw'],['AMC',50,31,'am','tam'],['AMR',85,30,'if','tw'],['ST',50,11,'f9','tcf']],
  '4-2-3-1':[['GK',50,93,'gk','gk'],['DL',14,70,'fb','fb'],['DC',36,77,'cb','cb'],['DC',64,77,'bpcb','cb'],['DR',86,70,'fb','fb'],['DM',37,58,'dlp','sdm'],['DM',63,58,'dm','pdm'],['AML',16,32,'if','tw'],['AMC',50,35,'am','tam'],['AMR',84,32,'w','tw'],['ST',50,11,'cf','tcf']],
- '4-3-3':[['GK',50,93,'bpgk','sk'],['DL',14,70,'fb','pfb'],['DC',36,77,'cb','cb'],['DC',64,77,'bpcb','cb'],['DR',86,70,'fb','pfb'],['DM',50,61,'dm','sdm'],['MC',30,46,'b2b','pcm'],['MC',70,46,'mp','scm'],['AML',16,24,'if','tw'],['AMR',84,24,'w','tw'],['ST',50,11,'cf','tcf']],
+ '4-3-3':[['GK',50,93,'bpgk','sk'],['DL',14,70,'fb','pfb'],['DC',36,77,'cb','cb'],['DC',64,77,'bpcb','cb'],['DR',86,70,'fb','pfb'],['DM',50,61,'dm','sdm'],['MC',30,46,'cm','pcm'],['MC',70,46,'mp','scm'],['AML',16,24,'if','tw'],['AMR',84,24,'w','tw'],['ST',50,11,'cf','tcf']],
  '4-4-2':[['GK',50,93,'gk','gk'],['DL',14,70,'fb','fb'],['DC',36,77,'cb','cb'],['DC',64,77,'nncb','cb'],['DR',86,70,'fb','fb'],['ML',15,44,'wm','twm'],['MC',37,50,'cm','pcm'],['MC',63,50,'mp','scm'],['MR',85,44,'wm','twm'],['ST',37,13,'tf','tcf'],['ST',63,13,'p','tcf']],
  '3-4-3':[['GK',50,93,'gk','gk'],['DC',27,74,'wcb','cb'],['DC',50,77,'cb','cb'],['DC',73,74,'wcb','cb'],['WBL',13,50,'awb','wb'],['WBR',87,50,'awb','wb'],['MC',37,54,'cm','pcm'],['MC',63,54,'mp','scm'],['AML',16,24,'if','tw'],['AMR',84,24,'if','tw'],['ST',50,11,'cf','tcf']],
  '5-2-3 DM Breit':[['GK',50,93,'gk','gk'],['WBL',12,62,'wb','wb'],['DC',30,76,'cb','cb'],['DC',50,79,'cb','cb'],['DC',70,76,'cb','cb'],['WBR',88,62,'wb','wb'],['DM',37,57,'dm','sdm'],['DM',63,57,'dlp','pdm'],['AML',16,28,'w','tw'],['AMR',84,28,'w','tw'],['ST',50,11,'cf','tcf']],
- '3-5-2':[['GK',50,93,'gk','gk'],['DC',27,74,'wcb','cb'],['DC',50,77,'cb','cb'],['DC',73,74,'wcb','cb'],['WBL',13,52,'wb','wb'],['WBR',87,52,'wb','wb'],['DM',50,62,'dlp','sdm'],['MC',34,44,'b2b','pcm'],['MC',66,44,'mp','scm'],['ST',37,13,'cf','tcf'],['ST',63,13,'tf','tcf']]
+ '3-5-2':[['GK',50,93,'gk','gk'],['DC',27,74,'wcb','cb'],['DC',50,77,'cb','cb'],['DC',73,74,'wcb','cb'],['WBL',13,52,'wb','wb'],['WBR',87,52,'wb','wb'],['DM',50,62,'dlp','sdm'],['MC',34,44,'cm','pcm'],['MC',66,44,'mp','scm'],['ST',37,13,'cf','tcf'],['ST',63,13,'tf','tcf']]
 };
 
 /* Taktik des geladenen Spielstands; wird in start() gesetzt */
@@ -270,7 +287,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const nf=new Intl.NumberFormat('de-DE');
 function yr(w){return w==null?null:w*52;}  // Gehälter liegen pro Woche vor, angezeigt wird pro Jahr wie im Spiel
 const dec=(v,n=1)=>v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
-function money(v){if(v==null)return'–';const a=Math.abs(v);return a>=1e6?(v/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €':a>=1e3?Math.round(v/1e3)+'K €':nf.format(v)+' €';}
+function money(v){if(v==null)return'–';const a=Math.abs(v);return a>=1e6?(Math.trunc(v/1e4)/100).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €':a>=1e3?Math.trunc(v/1e3)+'K €':nf.format(v)+' €';}
 const posRating=(p,pos)=>p.pos[PK.indexOf(pos)]||1;
 
 function styleMods(posList){const w={},st=STYLES[S.style];if(!st)return w;
@@ -288,7 +305,8 @@ function posFactor(p,pos){const r=posRating(p,pos);if(r>=18)return 1;if(r>=15)re
 function slotScore(p,sl){if(sl.pos==='GK'&&posRating(p,'GK')<10)return 0;if(sl.pos!=='GK'&&posRating(p,'GK')>=15&&Math.max(...p.pos.filter((_,i)=>i))<10)return 0;
  const ip=roleScore(p,sl.ip,sl.pos),oop=roleScore(p,sl.oop,sl.pos),w=S.ipw/100;return (ip*w+oop*(1-w))*posFactor(p,sl.pos);}
 function slots(){const f=FORMATIONS[S.formation]||FORMATIONS['4-1-1-3-1 DM Breit'];const rs=S.roles[S.formation]||[];
- return f.map((s,i)=>({i,pos:s[0],x:s[1],y:s[2],ip:(rs[i]&&rs[i][0])||s[3],oop:(rs[i]&&rs[i][1])||s[4],op:s[7]||s[0]}));}
+ const own=(r,k)=>r&&ROLES[r[k]]?r[k]:null;   /* gespeicherte Wahl; Rollen, die es nicht mehr gibt, fallen weg */
+ return f.map((s,i)=>({i,pos:s[0],x:s[1],y:s[2],ip:own(rs[i],0)||s[3],oop:own(rs[i],1)||s[4],op:s[7]||s[0]}));}
 let AN_MEMO=null,AN_HOLD=false;   /* während eines render()-Durchlaufs nur einmal rechnen */
 function analyze(){if(AN_HOLD){if(!AN_MEMO)AN_MEMO=analyzeNow();return AN_MEMO;}return analyzeNow();}
 function withAnalysis(fn){if(AN_HOLD)return fn();AN_MEMO=null;AN_HOLD=true;try{return fn();}finally{AN_HOLD=false;AN_MEMO=null;}}
@@ -373,9 +391,9 @@ function slotDetail(an,i){const s=an.sl[i],a=an.assign[i];
  const list=[a].concat(an.depth[i]).filter(Boolean);
  return`<div class="card"><h2>${PDE[s.pos]} – ${esc(ROLES[s.ip].name)} / ${esc(ROLES[s.oop].name)}</h2>
  <div class="row" style="margin-bottom:10px"><label class="f">Rolle mit Ball<select onchange="setRole(${i},0,this.value)">${roleOpts(s.pos,s.ip,'ip')}</select></label>
- <label class="f">Rolle gegen den Ball<select onchange="setRole(${i},1,this.value)">${roleOpts(s.pos,s.oop,'oop')}</select></label></div>
+ <label class="f">Rolle gegen den Ball<select onchange="setRole(${i},1,this.value)">${roleOpts(s.op,s.oop,'oop')}</select></label></div>
  <table class="tbl"><tbody>${list.map((x,k)=>`<tr class="click" onclick="openPlayer(${x.p.id})"><td>${k===0?'<span class="pill a">Start</span>':'<span class="pill">Alternative</span>'}</td><td class="pname">${esc(x.p.n)}</td><td class="psub">${x.p.age} J.</td><td class="num"><b>${Math.round(x.sc)}</b></td></tr>`).join('')}</tbody></table></div>`;}
-function roleOpts(pos,cur,ph){return Object.values(ROLES).filter(r=>r.pos.includes(pos)&&(r.ph==='both'||r.ph===ph)).map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>${esc(r.name)}</option>`).join('');}
+function roleOpts(pos,cur,ph){return Object.values(ROLES).filter(r=>r.id===cur||((ph==='oop'?r.opos:r.pos).includes(pos)&&(r.ph==='both'||r.ph===ph))).map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>${esc(r.name)}</option>`).join('');}
 function setRole(i,k,v){const f=FORMATIONS[S.formation];const rs=S.roles[S.formation]=S.roles[S.formation]||f.map(s=>[s[3],s[4]]);rs[i]=rs[i]||[f[i][3],f[i][4]];rs[i][k]=v;save();render();}
 
 /* ---------- Transfers ---------- */
@@ -548,7 +566,7 @@ function areaCard(an){const A=areas(an),F=focus(an);
  return`<div class="card"><h2>Taktische Bereiche</h2><table class="tbl"><tbody>
  ${A.map(a=>{const fo=F.has(a.key);return`<tr><td><b>${esc(a.name)}</b><div class="psub">${a.phase==='ip'?'mit Ball':'gegen den Ball'}</div></td><td class="num"><b>${a.avg===null?'–':dec(a.avg)}</b></td><td>${pill(a.band)}${fo&&a.band!=='schwach'?' <span class="pill w">Baustelle</span>':''}</td></tr>
  ${a.causers.length?`<tr><td colspan="3">${fo?who(a):`<details><summary class="psub">Wer zieht den Wert runter? (${a.causers.length})</summary>${who(a)}</details>`}</td></tr>`:''}`;}).join('')}</tbody></table>
- <p class="note">Einschätzung aus den Attributen deiner Startelf in den Rollen der Taktik (1–20; Schlüsselattribute der Rolle zählen doppelt; gegen den Ball zählt die Position gegen den Ball). Gut ab 13, mittel ab 11. Baustelle = Bereich mit Spielern unter 11, der mindestens 0,3 unter dem Schnitt deiner Bereiche liegt.</p></div>`;}
+ <p class="note">Einschätzung aus den Attributen deiner Startelf in den Rollen der Taktik (1–20; Schlüsselattribute der Rolle zählen doppelt; gegen den Ball zählt die Position gegen den Ball). Gut ab 13, mittel ab 11. Baustelle = Bereich mit Spielern unter 11, der mindestens 0,3 unter dem Schnitt deiner Bereiche liegt. Das ist nicht die „Taktische Effektivität“ aus dem Spiel: Sie misst, wie gut deine Mannschaft die Taktik eingeübt hat.</p></div>`;}
 const PILL_OF=v=>{const n=BAND[v];return n===undefined?'pill':n<=2?'pill b':n===3?'pill':n===4?'pill a':'pill g';};
 function toggleLead(g,k){const l=S.lead[g],i=l.indexOf(k);if(i>=0)l.splice(i,1);else{l.push(k);if(l.length>TAKTIK.LEAD_MAX[g])l.shift();}save();render();}
 function coachCard(an){const c=DATA.coach||{},ca=c.coaching||{},cm=c.mental||{};const has=Object.keys(ca).length||Object.keys(cm).length;
