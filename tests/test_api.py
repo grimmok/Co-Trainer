@@ -147,9 +147,16 @@ def test_about_reports_version_license_and_fmsave(api):
     import cotrainer
     a = api.about()
     assert a['version'] == cotrainer.__version__ and a['license'] == 'MIT'
-    assert 'fmsave 0.11.0 – MIT' in a['notices']
+    assert 'fmsave 0.18.7 – MIT' in a['notices']
 
 
 def test_about_without_notices_file(api, monkeypatch, tmp_path):        # Review Focus 1
     monkeypatch.setattr(api_mod.about, 'notices_path', lambda: str(tmp_path / 'fehlt.txt'))
+    assert api.about()['notices'] is None
+
+
+def test_about_with_undecodable_notices_file(api, monkeypatch, tmp_path):
+    kaputt = tmp_path / 'kaputt.txt'
+    kaputt.write_bytes(b'Lizenz \xff\xfe')
+    monkeypatch.setattr(api_mod.about, 'notices_path', lambda: str(kaputt))
     assert api.about()['notices'] is None

@@ -4,7 +4,7 @@ Co-Trainer selbst steht unter der MIT-Lizenz (siehe LICENSE).
 Die Datei Co-Trainer.exe enthält außerdem die folgende Software.
 
 ======================================================================
-fmsave 0.11.0 – MIT
+fmsave 0.18.7 – MIT
 ======================================================================
 MIT License
 

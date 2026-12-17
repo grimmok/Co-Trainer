@@ -24,3 +24,16 @@ def test_about_modal_has_no_external_links():
 def test_dev_api_has_about():
     dev = HTML[HTML.index('async function devApi'):HTML.index('async function boot')]
     assert 'about:' in dev
+
+
+def test_numbers_use_german_decimal_comma():
+    # toFixed() schreibt immer einen Punkt („Ø 10.4“); Zahlen für die Anzeige laufen über dec()
+    assert 'const dec=' in HTML
+    assert not re.findall(r'.{0,40}\.toFixed\(', HTML)
+
+
+def test_about_modal_reports_errors():
+    # schlägt API.about() fehl, darf der Klick nicht ohne Rückmeldung bleiben
+    body = HTML[HTML.index('function openAbout'):]
+    body = body[:body.index('\nfunction ')]
+    assert 'try{' in body and 'catch' in body

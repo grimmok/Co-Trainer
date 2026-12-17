@@ -1,7 +1,10 @@
 """Lizenzliste der mitgelieferten Software (tools/third_party.py, THIRD_PARTY_LICENSES.txt)."""
 import importlib.util
 import re
+import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location('third_party', ROOT / 'tools' / 'third_party.py')
@@ -37,7 +40,7 @@ def test_render_order_and_blocks():
     ls = t.splitlines()
     rule = '=' * 70          # genaue Trennlinie; Lizenztexte (PSF) haben eigene ===-Unterstreichungen
     heads = [ls[i + 1] for i in range(len(ls) - 2) if ls[i] == rule and ls[i + 2] == rule]
-    assert heads[0].startswith('fmsave 0.11.0 – MIT') and heads[-1].startswith('Python 3.12.x')
+    assert heads[0].startswith('fmsave 0.18.7 – MIT') and heads[-1].startswith('Python 3.12.x')
     assert heads[1:-1] == sorted(heads[1:-1], key=str.lower)
     assert 'Permission is hereby granted' in t and 'PSF LICENSE TEXT' in t
     assert not any(h.endswith('– unbekannt') for h in heads)
@@ -78,3 +81,22 @@ def test_build_excludes_build_time_modules():
     ps = (ROOT / 'build.ps1').read_text(encoding='utf-8')
     for mod in ('setuptools', 'packaging', '_distutils_hack'):
         assert f'--exclude-module {mod}' in ps, mod
+
+
+def test_build_collects_licenses_before_tests():
+    # sonst scheitert der Build nach einem Paket-Update an test_checked_in_notices_match_installed_versions
+    ps = (ROOT / 'build.ps1').read_text(encoding='utf-8')
+    assert ps.index('tools\\third_party.py') < ps.index('-m pytest')
+
+
+def test_missing_root_package_is_an_error():
+    # ohne installiertes cotrainer entstünde sonst still eine fast leere Lizenzliste
+    with pytest.raises(SystemExit, match='nicht installiert'):
+        tp.runtime_dists('gibt-es-nicht-cotrainer')
+
+
+def test_generated_notices_keep_lf_in_git():
+    # das Skript schreibt LF; ohne eol=lf meldet git die Datei nach jedem Build als geändert
+    r = subprocess.run(['git', 'check-attr', 'eol', '--', 'THIRD_PARTY_LICENSES.txt'], cwd=ROOT,
+                       capture_output=True, text=True, encoding='utf-8')
+    assert r.stdout.strip().endswith('eol: lf')

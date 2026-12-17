@@ -1,0 +1,2 @@
+# tools/third_party.py schreibt LF
+THIRD_PARTY_LICENSES.txt text eol=lf

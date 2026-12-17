@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
-dependencies = ["zstandard", "pywebview", "fmsave==0.11.0"]
+dependencies = ["zstandard", "pywebview", "fmsave==0.18.7"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pyinstaller"]

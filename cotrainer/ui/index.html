@@ -267,6 +267,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nf=new Intl.NumberFormat('de-DE');
 function yr(w){return w==null?null:w*52;}  // Gehälter liegen pro Woche vor, angezeigt wird pro Jahr wie im Spiel
+const dec=(v,n=1)=>v.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
 function money(v){if(v==null)return'–';const a=Math.abs(v);return a>=1e6?(v/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €':a>=1e3?Math.round(v/1e3)+'K €':nf.format(v)+' €';}
 const posRating=(p,pos)=>p.pos[PK.indexOf(pos)]||1;
 
@@ -361,7 +362,7 @@ function vKader(){const an=analyze(),ns=needs(an),f=DATA.meta.finances||{};
   <button class="btn" onclick="S.f.pos='${n.i}';save();showSection('transfer')">Kandidaten</button></div>`).join(''):'<p class="muted">Keine deutlichen Schwachstellen – der Kader passt gut zur Taktik.</p>'}</div>
  <div class="card"><h2>Was dein Spielstil verlangt</h2><p class="muted" style="margin-top:-6px">${esc(st.desc)}</p>
   <table class="tbl"><thead><tr><th>Attribut</th><th class="num">Ø Startelf</th><th></th></tr></thead><tbody>
-  ${ta.map(([k,v])=>`<tr><td>${AN[k]}</td><td class="num"><b class="${v>=13?'good':v>=11?'':v>=9?'warn':'bad'}">${v.toFixed(1)}</b></td><td><span class="bar"><i style="width:${v/20*100}%;background:${v>=13?'var(--good)':v>=11?'var(--acc)':v>=9?'var(--warn)':'var(--bad)'}"></i></span></td></tr>`).join('')}</tbody></table>
+  ${ta.map(([k,v])=>`<tr><td>${AN[k]}</td><td class="num"><b class="${v>=13?'good':v>=11?'':v>=9?'warn':'bad'}">${dec(v)}</b></td><td><span class="bar"><i style="width:${v/20*100}%;background:${v>=13?'var(--good)':v>=11?'var(--acc)':v>=9?'var(--warn)':'var(--bad)'}"></i></span></td></tr>`).join('')}</tbody></table>
   <p class="note">Die schwächsten Werte stehen oben – dort lohnt sich gezieltes Training oder ein Transfer.</p></div></div></div>`;}
 function slotDetail(an,i){const s=an.sl[i],a=an.assign[i];
  const list=[a].concat(an.depth[i]).filter(Boolean);
@@ -410,7 +411,7 @@ const showOut=p=>!p.out||(S.f.outside&&DATA.meta.scout_outside);
 const outPill=p=>p.out?' <span class="pill w" title="Außerhalb deines Scoutinggebiets">außerhalb</span>':'';
 function closeModal(){const m=document.getElementById('modal');m.hidden=true;m.innerHTML='';ASK_OK=null;}
 /* Fenster „Über Co-Trainer“: Adressen nur als Text – ein Link würde das Programmfenster wegnavigieren */
-async function openAbout(){const a=await API.about(),m=document.getElementById('modal');
+async function openAbout(){const m=document.getElementById('modal');let a;try{a=await API.about();}catch(e){a={version:(W.state&&W.state.version)||'unbekannt',notices:null};}
  m.innerHTML=`<div class="card mdc wide"><h2>Über Co-Trainer</h2><p class="muted" style="margin-top:-6px">Version ${esc(a.version)}</p>
  <p>Co-Trainer ist freie Software unter der MIT-Lizenz. Es liest Football-Manager-Spielstände nur und verändert sie nie.</p>
  <p>Die Spielstände werden mit der Bibliothek fmsave gelesen (MIT-Lizenz, github.com/rhiever/fmsave).</p>
@@ -514,7 +515,7 @@ function openPlayer(id,slotIdx){const own=DATA.squad.find(x=>x.id===id),p=own||D
  <p class="muted">${p.age} Jahre · ${esc(p.club||(own?DATA.meta.club_short:'vereinslos'))}${p.lg?' · '+esc(p.lg):''} · Positionen: ${best||'–'}</p>
  <div class="card" style="margin-bottom:14px"><b>Entwicklung:</b> ${esc(p.pot)}${p.will!=null?`<br><b>Wechselchance:</b> ${p.will} % <span class="muted">(${esc(p.rel)} als dein Kaderdurchschnitt)</span>`:''}
  <br><b>Vertrag:</b> ${p.end?'bis '+new Date(p.end).toLocaleDateString('de-DE'):'–'} · <b>Gehalt:</b> ${money(yr(p.wage))}/Jahr · <b>Wert (geschätzt):</b> ${money(p.val)}
- ${p.tr?`<br><b>Trainingsbewertung:</b> ${p.tr[1]?p.tr[1].toFixed(2):'–'} <span class="muted">(vorher ${p.tr[0]?p.tr[0].toFixed(2):'–'})</span>`:''}</div>
+ ${p.tr?`<br><b>Trainingsbewertung:</b> ${p.tr[1]?dec(p.tr[1],2):'–'} <span class="muted">(vorher ${p.tr[0]?dec(p.tr[0],2):'–'})</span>`:''}</div>
  ${rs?`<div class="card"><h3>Scoutbericht · ${PDE[rs.pos]} – ${esc(ROLES[rs.ip].name)}</h3>${scoutLines(p,rs).map(esc).join('<br>')}</div>
  <p class="note">Starker Fuß: ${p.a.LFoot>=p.a.RFoot?'links':'rechts'}.</p>`
  :`<div class="attrs">${groups.map(([g,ks])=>`<div><h3>${g}</h3>${ks.map(k=>`<div class="a ${keys.has(k)?'k':''}"><span>${AN[k]}</span><span class="${vc(p.a[k])}">${p.a[k]??'–'}</span></div>`).join('')}</div>`).join('')}</div>
@@ -540,7 +541,7 @@ function areaCard(an){const A=areas(an),F=focus(an);
   return`<ul class="tips">${TAKTIK.helpFor(a,c,pl,sl,ROLES,AN).map(h=>`<li>${esc(h.text)}${h.kind==='rolle'?` <button class="btn" onclick="applyRole(${c.i},'${a.phase}','${h.role}')">Übernehmen</button>`:h.kind==='transfer'?` <button class="btn" onclick="seeTransfers(${c.i})">Ansehen</button>`:''}</li>`).join('')}</ul>`;};
  const who=a=>a.causers.map(c=>`<div style="margin-bottom:10px"><a onclick="openPlayer(${c.id})"><b>${esc(c.n)}</b></a> <span class="psub">${esc(PDE[c.pos]||c.pos)} · ${esc(c.role)}${c.weak.length?' · schwach: '+c.weak.map(([k,v])=>esc(AN[k]||k)+' '+v).join(', '):''}</span>${help(a,c)}</div>`).join('');
  return`<div class="card"><h2>Taktische Bereiche</h2><table class="tbl"><tbody>
- ${A.map(a=>{const fo=F.has(a.key);return`<tr><td><b>${esc(a.name)}</b><div class="psub">${a.phase==='ip'?'mit Ball':'gegen den Ball'}</div></td><td class="num"><b>${a.avg===null?'–':a.avg.toFixed(1).replace('.',',')}</b></td><td>${pill(a.band)}${fo&&a.band!=='schwach'?' <span class="pill w">Baustelle</span>':''}</td></tr>
+ ${A.map(a=>{const fo=F.has(a.key);return`<tr><td><b>${esc(a.name)}</b><div class="psub">${a.phase==='ip'?'mit Ball':'gegen den Ball'}</div></td><td class="num"><b>${a.avg===null?'–':dec(a.avg)}</b></td><td>${pill(a.band)}${fo&&a.band!=='schwach'?' <span class="pill w">Baustelle</span>':''}</td></tr>
  ${a.causers.length?`<tr><td colspan="3">${fo?who(a):`<details><summary class="psub">Wer zieht den Wert runter? (${a.causers.length})</summary>${who(a)}</details>`}</td></tr>`:''}`;}).join('')}</tbody></table>
  <p class="note">Einschätzung aus den Attributen deiner Startelf in den Rollen der Taktik (1–20; Schlüsselattribute der Rolle zählen doppelt; gegen den Ball zählt die Position gegen den Ball). Gut ab 13, mittel ab 11. Baustelle = Bereich mit Spielern unter 11, der mindestens 0,3 unter dem Schnitt deiner Bereiche liegt.</p></div>`;}
 const PILL_OF=v=>{const n=BAND[v];return n===undefined?'pill':n<=2?'pill b':n===3?'pill':n===4?'pill a':'pill g';};
@@ -581,11 +582,11 @@ function vTaktik(){const c=DATA.coach||{},an=analyze();const st=STYLES[S.style];
  <div class="card"><h2>Diese Spielstile passen besser zu deinem Kader</h2>
   <p>Welcher Spielstil passt zu den <b>Attributen deiner Startelf</b> – und zum <b>Trainer</b>?</p>
   <table class="tbl"><thead><tr><th>Spielstil</th><th class="num">Ø passende Attribute</th><th>Trainer</th></tr></thead><tbody>
-  ${ranking.map(r=>`<tr style="${r.k===S.style?'background:var(--panel2)':''}"><td><b>${esc(r.v.name)}</b>${r.k===S.style?' <span class="pill a">aktuell</span>':''}<div class="psub">${esc(r.v.desc)}</div></td><td class="num"><b class="${r.avg>=12.5?'good':r.avg>=11?'':'warn'}">${r.avg.toFixed(1)}</b></td><td>${r.coach?'<span class="pill g">passt</span>':fam?'<span class="pill">neutral</span>':'<span class="dim">–</span>'}</td></tr>`).join('')}</tbody></table>
+  ${ranking.map(r=>`<tr style="${r.k===S.style?'background:var(--panel2)':''}"><td><b>${esc(r.v.name)}</b>${r.k===S.style?' <span class="pill a">aktuell</span>':''}<div class="psub">${esc(r.v.desc)}</div></td><td class="num"><b class="${r.avg>=12.5?'good':r.avg>=11?'':'warn'}">${dec(r.avg)}</b></td><td>${r.coach?'<span class="pill g">passt</span>':fam?'<span class="pill">neutral</span>':'<span class="dim">–</span>'}</td></tr>`).join('')}</tbody></table>
   <ul class="tips">
    <li><b>Empfehlung:</b> „${esc(coachBest.v.name)}“ – ${fam?'verbindet den Stil des Trainers mit dem, was dein Kader am besten kann':'passt am besten zu den Attributen deiner Startelf'}${coachBest.k===S.style?' (das ist bereits deine Taktik)':''}.</li>
-   ${top.k!==coachBest.k?`<li>Rein nach Kader wäre „${esc(top.v.name)}“ am stärksten (Ø ${top.avg.toFixed(1)}). Kompromiss: Ballbesitz beibehalten, aber Elemente davon übernehmen – z. B. ${top.v.family==='pressing'?'höheres Pressing und Gegenpressing nach Ballverlust':top.v.family==='counter'?'bei Ballgewinn schneller kontern, tiefer verteidigen':top.v.family==='wide'?'mehr Breite und Flanken über die Außen':'direktere Pässe auf die Spitze'}.</li>`:''}
-   ${(()=>{const ta=teamAttr(an,st.needs).sort((a,b)=>a[1]-b[1]).slice(0,3);return`<li>Größte Lücken für „${esc(st.name)}“: ${ta.map(([k,v])=>AN[k]+' ('+v.toFixed(1)+')').join(', ')} → Teamanweisungen entschärfen (${st.family==='possession'?'etwas kürzere Pässe, niedrigeres Tempo bei schwacher Technik':'Intensität dosieren'}) und gezielt trainieren/verpflichten.</li>`;})()}
+   ${top.k!==coachBest.k?`<li>Rein nach Kader wäre „${esc(top.v.name)}“ am stärksten (Ø ${dec(top.avg)}). Kompromiss: Ballbesitz beibehalten, aber Elemente davon übernehmen – z. B. ${top.v.family==='pressing'?'höheres Pressing und Gegenpressing nach Ballverlust':top.v.family==='counter'?'bei Ballgewinn schneller kontern, tiefer verteidigen':top.v.family==='wide'?'mehr Breite und Flanken über die Außen':'direktere Pässe auf die Spitze'}.</li>`:''}
+   ${(()=>{const ta=teamAttr(an,st.needs).sort((a,b)=>a[1]-b[1]).slice(0,3);return`<li>Größte Lücken für „${esc(st.name)}“: ${ta.map(([k,v])=>AN[k]+' ('+dec(v)+')').join(', ')} → Teamanweisungen entschärfen (${st.family==='possession'?'etwas kürzere Pässe, niedrigeres Tempo bei schwacher Technik':'Intensität dosieren'}) und gezielt trainieren/verpflichten.</li>`;})()}
   </ul></div></div>`;}
 
 /* ---------- Training (echte FM27-Einheiten) ---------- */
@@ -629,21 +630,21 @@ function vTraining(){const an=analyze(),st=STYLES[S.style];
  return`<div class="card" style="margin-bottom:18px"><h2>Empfohlene Trainingswoche für „${esc(st.name)}“</h2>
  <p class="muted" style="margin-top:-6px">Spieltag Samstag, je Tag E1–E3. Taktischer Schwerpunkt mit Ball: ${ip.slice(0,3).join(', ')} · gegen den Ball: ${oop.slice(0,3).join(', ')}.
  ${fb.length?` Taktik-Feedback aus dem Spiel („mehr Zeit in ${fb.join(' / ')} investieren“) ist vorgezogen.`:''}${weak.length?` Taktische Baustellen (${weak.join(', ')}) sind vorgezogen.`:''}${skipped.length?` ${skipped.length>1?'Die Pressing-Baustellen':'Die Pressing-Baustelle'} ${skipped.join(', ')} ${skipped.length>1?'sind':'ist'} nicht vorgezogen, weil „${esc(st.name)}“ nicht hoch presst.`:''}
- Fußballerische Entwicklung: <b>${fe[0][0]}</b> (Ø ${fe[0][1].toFixed(1)}) und <b>${fe[1][0]}</b> (Ø ${fe[1][1].toFixed(1)}) – die schwächsten Bereiche deiner Startelf.${lowFit?' Fitness (Grundfitness/Ausdauer) ist niedrig → „Kondition“ statt „Leichtes Konditionstraining“.':''}</p>
+ Fußballerische Entwicklung: <b>${fe[0][0]}</b> (Ø ${dec(fe[0][1])}) und <b>${fe[1][0]}</b> (Ø ${dec(fe[1][1])}) – die schwächsten Bereiche deiner Startelf.${lowFit?' Fitness (Grundfitness/Ausdauer) ist niedrig → „Kondition“ statt „Leichtes Konditionstraining“.':''}</p>
  <div class="week">${week.map(([d,ss])=>`<div class="day"><b>${d}</b>${ss.map((k,i)=>`<div class="psub" style="font-size:10px;margin-top:${i?4:0}px">E${i+1}</div>${sess(k)}`).join('')}</div>`).join('')}</div>
  <ul class="tips" style="margin-top:12px"><li><b>Zwei Spiele pro Woche:</b> Di = Erholung · Individuelle Entwicklung · Pause, Mi = Geheimtraining · ${esc(ip[0])} · Pause, Do = Spiel.</li>
  <li><b>Vor schweren Gegnern:</b> Fr E2 auf „Defensivblock“ oder „Defensive Positionierung“ wechseln.</li>
  <li><b>Intensität:</b> ${lowFit?'Normal – Fitness ist knapp, bei Gegenpressing steigt die Ermüdung.':'Normal bis hoch – die Fitness der Startelf trägt das Pressing.'}</li></ul></div>
  <div class="grid2"><div class="card"><h2>Trainingsbewertungen</h2>${ratings.length?`<table class="tbl"><thead><tr><th>Spieler</th><th class="num">Vorher</th><th class="num">Aktuell</th><th></th></tr></thead><tbody>
- ${ratings.map(p=>{const t=p.tr;const c=t[1]>=7.25?'good':t[1]>=6.75?'':t[1]>=6.25?'warn':'bad';return`<tr class="click" onclick="openPlayer(${p.id})"><td class="pname">${esc(p.n)}</td><td class="num muted">${t[0]?t[0].toFixed(2):'–'}</td><td class="num"><b class="${c}">${t[1].toFixed(2)}</b></td><td>${t[0]&&t[1]>t[0]+.1?'<span class="good">▲</span>':t[0]&&t[1]<t[0]-.1?'<span class="bad">▼</span>':''}</td></tr>`;}).join('')}</tbody></table>
- <p class="note">Ø Team ${avgR.toFixed(2)}. Spieler unter 6,5 → Gespräch führen oder Intensität/Fokus prüfen.</p>`:'<p class="muted">Noch keine Trainingsbewertungen im Spielstand (z. B. kurz nach Spielbeginn).</p>'}</div>
+ ${ratings.map(p=>{const t=p.tr;const c=t[1]>=7.25?'good':t[1]>=6.75?'':t[1]>=6.25?'warn':'bad';return`<tr class="click" onclick="openPlayer(${p.id})"><td class="pname">${esc(p.n)}</td><td class="num muted">${t[0]?dec(t[0],2):'–'}</td><td class="num"><b class="${c}">${dec(t[1],2)}</b></td><td>${t[0]&&t[1]>t[0]+.1?'<span class="good">▲</span>':t[0]&&t[1]<t[0]-.1?'<span class="bad">▼</span>':''}</td></tr>`;}).join('')}</tbody></table>
+ <p class="note">Ø Team ${dec(avgR,2)}. Spieler unter 6,5 → Gespräch führen oder Intensität/Fokus prüfen.</p>`:'<p class="muted">Noch keine Trainingsbewertungen im Spielstand (z. B. kurz nach Spielbeginn).</p>'}</div>
  <div class="card"><h2>Gespeicherte Wochenpläne</h2>${(DATA.training.weeks||[]).length?(DATA.training.weeks||[]).map((w,i)=>`<h3 style="margin-top:${i?14:0}px">Plan ${i+1}</h3><table class="tbl"><tbody>${w.map(([d,n])=>`<tr><td class="psub">${new Date(d).toLocaleDateString('de-DE')}</td><td>${esc(n)}</td></tr>`).join('')}</tbody></table>`).join(''):'<p class="muted">Keine gespeicherten Wochenpläne gefunden.</p>'}</div></div>`;}
 /* ---------- Kaderliste ---------- */
 function vSpieler(){const an=analyze();const pos=p=>PK.map((k,i)=>[k,p.pos[i]]).filter(x=>x[1]>=15).sort((a,b)=>b[1]-a[1]).map(x=>PDE[x[0]]).join(', ');
  const start=new Set(an.assign.filter(Boolean).map(x=>x.p.id));
  const list=[...DATA.squad].sort((a,b)=>(start.has(b.id)-start.has(a.id))||b.age-a.age);
  return`<div class="card"><h2>Kader (${list.length} Spieler)</h2><div class="tblw"><table class="tbl"><thead><tr><th>Spieler</th><th>Alter</th><th>Positionen</th><th>Entwicklung</th><th class="num">Gehalt/Jahr</th><th>Vertrag bis</th><th class="num">Training</th></tr></thead><tbody>
- ${list.map(p=>`<tr class="click" onclick="openPlayer(${p.id})"><td class="pname">${esc(p.n)} ${start.has(p.id)?'<span class="pill a">Startelf</span>':''}</td><td>${p.age}</td><td>${pos(p)}</td><td class="psub">${esc(p.pot)}</td><td class="num">${money(yr(p.wage))}</td><td class="psub">${p.end?new Date(p.end).toLocaleDateString('de-DE'):'–'}</td><td class="num">${p.tr&&p.tr[1]?p.tr[1].toFixed(2):'–'}</td></tr>`).join('')}</tbody></table></div>
+ ${list.map(p=>`<tr class="click" onclick="openPlayer(${p.id})"><td class="pname">${esc(p.n)} ${start.has(p.id)?'<span class="pill a">Startelf</span>':''}</td><td>${p.age}</td><td>${pos(p)}</td><td class="psub">${esc(p.pot)}</td><td class="num">${money(yr(p.wage))}</td><td class="psub">${p.end?new Date(p.end).toLocaleDateString('de-DE'):'–'}</td><td class="num">${p.tr&&p.tr[1]?dec(p.tr[1],2):'–'}</td></tr>`).join('')}</tbody></table></div>
  <p class="note">Fähigkeit und Potenzial werden bewusst nicht als Zahl angezeigt – nur als Entwicklungstext.</p></div>`;}
 
 /* ================= Programmablauf: geführter Start ================= */

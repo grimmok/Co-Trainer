@@ -34,6 +34,8 @@ def runtime_dists(root='cotrainer'):
         try:
             dist = md.distribution(name)
         except md.PackageNotFoundError:
+            if key == _norm(root):
+                raise SystemExit(f'{root} ist nicht installiert: python -m uv pip install --python .venv -e ".[dev]"') from None
             continue
         if key != _norm(root):
             out.append(dist)

@@ -13,9 +13,9 @@ def notices_path():
 
 
 def notices_text(path=None):
-    """Inhalt der Lizenzliste oder None, wenn die Datei fehlt."""
+    """Inhalt der Lizenzliste oder None, wenn die Datei fehlt oder nicht lesbar ist."""
     try:
         with open(path or notices_path(), encoding='utf-8') as fh:
             return fh.read()
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return None

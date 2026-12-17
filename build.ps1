@@ -8,12 +8,13 @@ Set-Location $PSScriptRoot
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) { throw 'Die Umgebung .venv fehlt: python -m uv venv --python 3.12 .venv; python -m uv pip install --python .venv -e ".[dev]"' }
 
-if ($MitSpielstand) { & $python -m pytest tests -q } else { & $python -m pytest tests -q -m 'not save' }
-if ($LASTEXITCODE -ne 0) { throw 'Tests fehlgeschlagen - es wird nichts gebaut.' }
-
-# Lizenzen der mitgelieferten Pakete neu sammeln (THIRD_PARTY_LICENSES.txt, wird mit eingepackt)
+# Lizenzen der mitgelieferten Pakete neu sammeln (THIRD_PARTY_LICENSES.txt, wird mit eingepackt);
+# vor den Tests, weil diese die Liste mit den installierten Paketen vergleichen
 & $python tools\third_party.py
 if ($LASTEXITCODE -ne 0) { throw 'Lizenzliste konnte nicht erzeugt werden - es wird nichts gebaut.' }
+
+if ($MitSpielstand) { & $python -m pytest tests -q } else { & $python -m pytest tests -q -m 'not save' }
+if ($LASTEXITCODE -ne 0) { throw 'Tests fehlgeschlagen - es wird nichts gebaut.' }
 
 # Eingepackt werden index.html, taktik.js und THIRD_PARTY_LICENSES.txt; dev-data.json und config.json bleiben draußen.
 & $python -m PyInstaller --noconfirm --clean --onefile --windowed --name Co-Trainer `
