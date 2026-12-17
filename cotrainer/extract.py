@@ -8,7 +8,7 @@ Ohne Angabe wird der zuletzt gespeicherte Spielstand verwendet (Sicherungen ausg
 FMS_DEBUG=Name1,Name2 gibt Rohwerte einzelner Spieler aus, FMS_ROLES=1 die Rollen-Fingerabdrücke aller Taktiken.
 Der Spielstand wird nur gelesen, nie verändert.
 """
-import array, bisect, datetime, glob, json, math, os, re, struct, sys, time
+import array, bisect, datetime, gc, glob, json, math, os, re, struct, sys, time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
@@ -84,18 +84,26 @@ def find_lang_db(cfg):
 
 
 # ---------------------------------------------------------------- fmf-Container
+FRAME_CHUNK = 128 * 1024
+
+
 def read_frames(path):
     with open(path, 'rb') as f:
         data = f.read()
     dz = zstandard.ZstdDecompressor()
+    view = memoryview(data)
     frames, offs = [], []
     pos = data.find(MAGIC)
     while pos != -1:
-        obj = dz.decompressobj()
-        raw = obj.decompress(data[pos:])
-        used = len(data) - pos - len(obj.unused_data)
-        frames.append(raw); offs.append(pos)
-        pos = data.find(MAGIC, pos + used)
+        # stückweise füttern: in einem Zug kopierte unused_data je Block den ganzen Rest der Datei (Osijek: 67 s)
+        obj, parts, end = dz.decompressobj(), [], pos
+        while not obj.eof and end < len(data):
+            parts.append(obj.decompress(view[end:end + FRAME_CHUNK]))
+            end = min(end + FRAME_CHUNK, len(data))
+        if not obj.eof:
+            raise zstandard.ZstdError('Block endet nicht')
+        frames.append(b''.join(parts)); offs.append(pos)
+        pos = data.find(MAGIC, end - len(obj.unused_data))
     return frames, offs
 
 
@@ -157,12 +165,17 @@ class DB:
         return None
 
 
+NAME_LEN = re.compile(rb'[\x01-\x4f]\x00\x00\x00')
+
+
 def name_tables(db):
     d = db.d
     lo, hi = int(len(d) * 0.15), int(len(d) * 0.70)
     tables = []
-    i = lo
-    while i < hi:
+    # Anfang eines Eintrags: Nr.(4) Länge 1–79 als u32; das Suchmuster überspringt alles andere
+    m = NAME_LEN.search(d, lo + 4, hi + 7)
+    while m:
+        i = m.start() - 4
         nid = db.u32(i); ln = db.u32(i + 4)
         if 0 < ln < 80 and i + 8 + ln + 8 < len(d) and db.u32(i + 8 + ln) == nid + 1 and 0 < db.u32(i + 12 + ln) < 80:
             tab = {}
@@ -181,7 +194,7 @@ def name_tables(db):
                 tables.append(tab)
                 if len(tables) >= 3:
                     break
-        i += 1
+        m = NAME_LEN.search(d, i + 5, hi + 7)
     # Vor- und Nachnamen = die zwei größten Tabellen, in Dateireihenfolge
     big = sorted(sorted(range(len(tables)), key=lambda k: -len(tables[k]))[:2])
     return [tables[k] for k in big]  # [Vornamen, Nachnamen]
@@ -576,22 +589,29 @@ def coach_band(v):
             else 'Gut' if v <= 15 else 'Sehr gut' if v <= 17 else 'Herausragend' if v <= 19 else 'Elite')
 
 
+COACH_MAX_GAP = 800
+
+
 def read_coach(d, manager):
     """Bewertungen (1–20) und Neigungen des menschlichen Managers aus game_db; None, wenn nicht eindeutig."""
     name = manager.encode('utf-8')
     if not name:                        # ein leeres Muster träfe an jedem Byte der Datenbank
         return None
-    hits =[m.start() for m in re.finditer(re.escape(name), d)]
+    # mit Längenfeld: „Trainer Test“ steckt sonst auch in „Trainer Test Zwei“
+    hits = [m.end() - len(name) for m in re.finditer(re.escape(struct.pack('<I', len(name)) + name), d)]
     if len(hits) != 1:
         return None
     p = hits[0]
-    for q in range(p - 300, max(p - 3000, 0), -1):
+    pers = d[p + len(name) + 22:p + len(name) + 30]
+    if len(pers) < 8 or not 1 <= pers[0] <= 20:
+        return None
+    # Der Block trägt keine Personen-ID. Er liegt 450–575 Byte vor dem Namen; weiter vorn gehört er zu jemand anderem.
+    for q in range(p - 300, max(p - COACH_MAX_GAP, 0), -1):
         if d[q] != 12:
             continue
         pr, at = d[q + 1:q + 27], d[q + 27:q + 53]
         if (all(1 <= v <= 20 for i, v in enumerate(pr) if i != 13) and all(1 <= v <= 100 for v in at)
                 and d[q + 53:q + 57] == b'\xff\xff\xff\xff'):
-            pers = d[p + len(name) + 22:p + len(name) + 30]
             coaching = {n: round(at[i] / 5) for i, n in COACH_ATTR.items()}
             coaching['Nachwuchsarbeit'] = pr[12]
             mental = {n: round(at[i] / 5) for i, n in COACH_MENTAL.items()}
@@ -655,16 +675,56 @@ SUMMARY_RE = re.compile(rb'([\x02-\x40])\x00\x00\x00([^\x00-\x1f]{2,64}?)([\x02-
                         rb'(.{4})(..)([\xe8-\xef]\x07)', re.S)
 
 
+# Bei mehreren menschlichen Managern stehen die Einträge direkt hintereinander, das Datum folgt erst auf den letzten.
+SUMMARY_ENTRY_RE = re.compile(rb'([\x02-\x40])\x00\x00\x00([^\x00-\x1f]{2,64})([\x02-\x40])\x00\x00\x00([^\x00-\x1f]{2,64})'
+                              rb'.{4}\Z', re.S)
+
+
+def _summary_entry_before(raw, end):
+    """(Beginn, Manager, Verein) des Eintrags, der genau bei end aufhört; sonst None."""
+    for start in range(max(0, end - 140), end - 15):
+        m = SUMMARY_ENTRY_RE.match(raw[start:end])
+        if m and len(m.group(2)) == m.group(1)[0] and len(m.group(4)) == m.group(3)[0]:
+            return start, m.group(2).decode('utf-8', 'replace'), m.group(4).decode('utf-8', 'replace')
+    return None
+
+
+# Manager ohne Verein: leerer Vereinsname und Vereinsnummer ff×4
+SUMMARY_NO_CLUB_RE = re.compile(rb'([\x02-\x40])\x00\x00\x00([^\x00-\x1f]{2,64})\x00{4}\xff{4}(..)([\xe8-\xef]\x07)', re.S)
+
+
+def require_club(summary):
+    """Ohne Verein gibt es keinen Kader – das ist kein kaputter Spielstand, also eine eigene Meldung."""
+    if summary['manager'] and not summary['club']:
+        raise SaveReadError('Dein Manager hat in diesem Spielstand keinen Verein. Co-Trainer braucht einen Verein mit '
+                            'Kader; speichere neu, sobald du einen übernommen hast.')
+
+
 def parse_summary(raw):
-    """Manager, Vereinsname und Spieldatum aus dem Abschnitt save_game_summary."""
-    manager, game_date, club_name = '', None, ''
+    """Manager, Vereinsname und Spieldatum aus dem Abschnitt save_game_summary.
+
+    Bei mehreren menschlichen Managern gilt der erste (fmsave liest ebenfalls dessen Verein); others nennt die übrigen."""
+    manager, game_date, club_name, others, start = '', None, '', [], None
     for m in SUMMARY_RE.finditer(raw):
         if len(m.group(2)) == m.group(1)[0] and len(m.group(4)) == m.group(3)[0]:
             manager = m.group(2).decode('utf-8', 'replace')
             club_name = m.group(4).decode('utf-8', 'replace')
             dd, yy = struct.unpack('<H', m.group(6))[0] & 0x1ff, struct.unpack('<H', m.group(7))[0]
             game_date = datetime.date(yy, 1, 1) + datetime.timedelta(days=dd - 1)
-    return dict(manager=manager, club=club_name, game_date=game_date)
+            start = m.start()
+    if not manager:
+        m = next((m for m in SUMMARY_NO_CLUB_RE.finditer(raw) if len(m.group(2)) == m.group(1)[0]), None)
+        if m:
+            manager = m.group(2).decode('utf-8', 'replace')
+            dd, yy = struct.unpack('<H', m.group(3))[0] & 0x1ff, struct.unpack('<H', m.group(4))[0]
+            game_date = datetime.date(yy, 1, 1) + datetime.timedelta(days=dd - 1)
+    while start is not None:
+        entry = _summary_entry_before(raw, start)
+        if not entry:
+            break
+        others.insert(0, manager)
+        start, manager, club_name = entry
+    return dict(manager=manager, club=club_name, game_date=game_date, others=others)
 
 
 def default_tactic():
@@ -705,7 +765,14 @@ def analyse(save_path, cfg=None, progress=None):
             frames[names[section]]
     except (OSError, zstandard.ZstdError, KeyError, IndexError, struct.error) as e:
         raise SaveReadError(f'Das ist kein lesbarer FM27-Spielstand: {os.path.basename(save_path)}') from e
-    data = _analyse(save_path, frames, names, cfg, progress)
+    # Millionen kleiner Objekte, keine Zyklen: die Speicherbereinigung kostet hier nur Zeit (Osijek: rund 7 s)
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        data = _analyse(save_path, frames, names, cfg, progress)
+    finally:
+        if collecting:
+            gc.enable()
     from . import guard                 # hier, weil guard dieses Modul einbindet
     return guard.assert_public(data)
 
@@ -968,7 +1035,10 @@ def _analyse(save, frames, names, cfg, progress):
     log('Datenbank', len(db.d) // 1_000_000, 'MB')
 
     summary = parse_summary(frames[names['save_game_summary']])
+    require_club(summary)
     manager, club_name = summary['manager'], summary['club']
+    if summary['others']:
+        log('Weitere Manager im Spielstand:', len(summary['others']))
     game_date = summary['game_date'] or datetime.date.today()
     log('Manager', manager, 'Datum', game_date)
 

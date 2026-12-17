@@ -2,7 +2,8 @@
 import re
 from pathlib import Path
 
-HTML = (Path(__file__).resolve().parent.parent / 'cotrainer' / 'ui' / 'index.html').read_text(encoding='utf-8')
+ROOT = Path(__file__).resolve().parent.parent
+HTML = (ROOT / 'cotrainer' / 'ui' / 'index.html').read_text(encoding='utf-8')
 
 
 def test_style_and_instruction_groups_exist_in_pg():
@@ -21,9 +22,11 @@ def test_about_modal_has_no_external_links():
     assert 'href="http' not in body and "href='http" not in body and 'fmsave' in body
 
 
-def test_dev_api_has_about():
-    dev = HTML[HTML.index('async function devApi'):HTML.index('async function boot')]
-    assert 'about:' in dev
+def test_dev_api_is_separate_and_not_shipped():
+    dev = (ROOT / 'cotrainer' / 'ui' / 'dev.js').read_text(encoding='utf-8')
+    assert 'async function devApi' in dev and 'about:' in dev
+    assert 'function devApi' not in HTML
+    assert 'ui/dev.js' not in (ROOT / 'build.ps1').read_text(encoding='utf-8')
 
 
 def test_numbers_use_german_decimal_comma():
@@ -37,3 +40,8 @@ def test_about_modal_reports_errors():
     body = HTML[HTML.index('function openAbout'):]
     body = body[:body.index('\nfunction ')]
     assert 'try{' in body and 'catch' in body
+
+
+def test_pitch_labels_are_short_with_full_names_as_tooltip():
+    pitch = HTML[HTML.index('function pitch('):HTML.index('function roleLabel(')]
+    assert 'title="' in pitch and 'roleShort(' in pitch

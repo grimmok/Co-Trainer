@@ -25,7 +25,7 @@ Aktuelle und potenzielle Fähigkeit als Zahl sowie versteckte Attribute zeigt Co
    - den neuesten **Spielstand** bestätigen oder einen anderen wählen,
    - die **Analyse** wählen (ein Bereich oder alles).
 
-Das Einlesen dauert rund zwei Minuten.
+Das Einlesen dauert je nach Spielstand rund eine Minute.
 
 **Voraussetzungen:**
 
@@ -45,7 +45,7 @@ Das Einlesen dauert rund zwei Minuten.
 - Nur Windows, nur Deutsch, nur Football Manager 27.
 - Noch nicht alle Rollen sind bekannt. Unbekannte Rollen erscheinen mit „?“ und einer Standardrolle; du kannst die Rolle in der Kaderanalyse selbst wählen.
 - Teamanweisungen werden noch nicht aus dem Spielstand gelesen.
-- Bei Nationaltrainer-Karrieren und Spielständen mit zwei menschlichen Managern findet Co-Trainer keinen Vereinskader und sagt das.
+- Co-Trainer braucht einen Verein: Bei Managern ohne Verein und bei reinen Nationaltrainer-Karrieren gibt es keinen Kader, und Co-Trainer sagt das. Bei mehreren menschlichen Managern zeigt es den Verein des ersten.
 - Wechselchance und Marktwert sind eigene Schätzungen, keine Werte aus dem Spiel.
 
 ## Aus dem Quellcode

@@ -79,15 +79,15 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .btn:hover{border-color:var(--muted)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink)}
 /* Spielfeld */
-.pitch{position:relative;width:100%;aspect-ratio:7/9;border-radius:10px;overflow:hidden;border:1px solid #2c5a3d;background:repeating-linear-gradient(180deg,#163b26 0 10%,#184029 10% 20%)}
+.pitch{position:relative;width:100%;container-type:inline-size;aspect-ratio:7/12;border-radius:10px;overflow:hidden;border:1px solid #2c5a3d;background:repeating-linear-gradient(180deg,#163b26 0 10%,#184029 10% 20%)}
 .pitch .ln{position:absolute;border:1.5px solid rgba(255,255,255,.16)}
-.slot{position:absolute;transform:translate(-50%,-50%);width:124px;text-align:center;cursor:pointer;color:#e6e8eb}
+.slot{position:absolute;transform:translate(-50%,-50%);width:84px;text-align:center;cursor:pointer;color:#e6e8eb}
 .slot .dot{width:44px;height:44px;margin:0 auto 3px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#0f1a14;border:2.5px solid var(--muted)}
-.slot .nm{font-size:11px;font-weight:600;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 6px;display:inline-block;max-width:124px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .nm{font-size:11px;font-weight:600;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 6px;display:inline-block;max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .rl{font-size:10px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot.sel .dot{box-shadow:0 0 0 3px var(--acc)}
 .n-good .dot{border-color:#4fd18b;color:#4fd18b}.n-ok .dot{border-color:#d7e3e6}.n-warn .dot{border-color:#f0a020;color:#f0a020}.n-bad .dot{border-color:#ef5b5b;color:#ef5b5b}
-@media(max-width:600px){.slot{width:80px}.slot .rl{display:none}.slot .dot{width:34px;height:34px;font-size:11px}}
+@container (max-width:400px){.slot{width:68px}.slot .rl{display:none}.slot .dot{width:34px;height:34px;font-size:11px}}
 /* Tabellen */
 .tblw{overflow-x:auto}
 table.tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -253,6 +253,8 @@ const STYLE_OF_COACH={'Ballbesitzspiel':'possession','Gegenpressing':'pressing',
 
 /* ================= Zustand ================= */
 let KEY='',S={};
+const LAST_VISIBLE='cotrainer-bereiche';   /* zuletzt sichtbare Bereiche, unabhängig von der Karriere */
+function lastVisible(){try{const v=JSON.parse(localStorage.getItem(LAST_VISIBLE)).filter(k=>SECTIONS.some(x=>x[0]===k));return v.length&&v.length<SECTIONS.length?v:null;}catch(e){return null;}}
 function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
  const defF=(DATA&&DATA.tactic&&DATA.tactic.slots)?DATA.tactic.name:'4-1-1-3-1 DM Breit';
  if(!FORMATIONS[s.formation]||(DATA&&DATA.tactic&&DATA.tactic.source==='Spielstand'&&s.tacticSeen!==DATA.tactic.name)){s.formation=defF;s.tacticSeen=DATA&&DATA.tactic&&DATA.tactic.name;}s.roles=s.roles||{};
@@ -261,7 +263,7 @@ function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch(
  s.style=s.style||tStyle||'vertical_tikitaka';
  s.ipw=s.ipw??60;s.f=s.f||{pos:'',age:35,will:25,budget:true,wage:true,maxRel:'',sort:'gain'};s.star=s.star||[];
  s.lead=TAKTIK.cleanLead(s.lead);s.visible=Array.isArray(s.visible)?s.visible.filter(k=>SECTIONS.some(x=>x[0]===k)):SECTIONS.map(x=>x[0]);return s;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(LAST_VISIBLE,JSON.stringify(S.visible));}catch(e){}}
 
 /* ================= Berechnung ================= */
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -307,7 +309,7 @@ function start(data,pick){
  if(TCFG.slots)FORMATIONS[TCFG.name]=TCFG.slots;
  ABBR=Object.fromEntries((TCFG.slots||[]).map((s,i)=>[i,[s[5],s[6]]]));
  KEY='cotrainer:'+DATA.meta.club+'|'+DATA.meta.manager;WCACHE.clear();S=load();
- if(pick)S.visible=pick==='alles'?SECTIONS.map(x=>x[0]):[pick];
+ if(pick)S.visible=pick==='alles'||(pick==='zuletzt'&&!lastVisible())?SECTIONS.map(x=>x[0]):pick==='zuletzt'?lastVisible():[pick];
  save();closeDrawer();show('app');render();window.scrollTo(0,0);}
 function render(){
  if(!DATA)return;
@@ -331,9 +333,12 @@ function showSection(k){if(!S.visible.includes(k))toggleSec(k,true);else render(
 
 function pitch(an,click){const ln='<div class="ln" style="left:0;right:0;top:50%;border-width:1.5px 0 0"></div><div class="ln" style="left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div><div class="ln" style="left:22%;right:22%;bottom:-2px;height:16%"></div><div class="ln" style="left:22%;right:22%;top:-2px;height:16%"></div>';
  return`<div class="pitch">${ln}${an.sl.map((s,i)=>{const a=an.assign[i];const sc=a?a.sc:null;
-  return`<div class="slot n-${cls(sc,an.avg)} ${S.selSlot===i?'sel':''}" style="left:${s.x}%;top:${s.y}%" ${click?`onclick="selSlot(${i})"`:''}><div class="dot">${sc?Math.round(sc):'–'}</div>
-  <div class="nm">${a?esc(a.p.n):'<i>unbesetzt</i>'}</div><div class="rl">${PDE[s.pos]} · ${roleLabel(s,'ip')}</div><div class="rl">gegen Ball: ${s.op!==s.pos?PDE[s.op]+' · ':''}${roleLabel(s,'oop')}</div></div>`;}).join('')}</div>`;}
-function roleLabel(s,ph){const r=ROLES[s[ph]].name;const ab=S.formation===TCFG.name&&ABBR[s.i]&&s[ph]===TCFG.slots[s.i][ph==='ip'?3:4]?ABBR[s.i][ph==='ip'?0:1]:'';return esc(ab?ab+' – '+r:r);}
+  return`<div class="slot n-${cls(sc,an.avg)} ${S.selSlot===i?'sel':''}" style="left:${s.x}%;top:${s.y*.97}%" title="${a?esc(a.p.n)+'&#10;':''}Mit Ball: ${PDE[s.pos]} · ${roleLabel(s,'ip')}&#10;Gegen den Ball: ${PDE[s.op]} · ${roleLabel(s,'oop')}" ${click?`onclick="selSlot(${i})"`:''}><div class="dot">${sc?Math.round(sc):'–'}</div>
+  <div class="nm">${a?esc(a.p.n):'<i>unbesetzt</i>'}</div><div class="rl">${PDE[s.pos]} · ${roleShort(s,'ip')}</div><div class="rl">gegen: ${s.op!==s.pos?PDE[s.op]+' · ':''}${roleShort(s,'oop')}</div></div>`;}).join('')}</div>`;}
+const roleAbbr=(s,ph)=>S.formation===TCFG.name&&ABBR[s.i]&&s[ph]===TCFG.slots[s.i][ph==='ip'?3:4]?ABBR[s.i][ph==='ip'?0:1]:'';
+function roleLabel(s,ph){const r=ROLES[s[ph]].name,ab=roleAbbr(s,ph);return esc(ab?ab+' – '+r:r);}
+/* auf dem Feld nur das Kürzel, sonst überlappen benachbarte Spieler; ohne (erkanntes) Kürzel der gekürzte Name */
+function roleShort(s,ph){const r=ROLES[s[ph]].name,ab=roleAbbr(s,ph);return esc(!ab?r:ab==='?'?'? '+r:ab);}
 function selSlot(i){S.selSlot=S.selSlot===i?null:i;save();render();}
 
 function needs(an){const out=[];an.sl.forEach((s,i)=>{const a=an.assign[i],d=an.depth[i];const sc=a?a.sc:0;const back=d[0]?d[0].sc:0;
@@ -355,7 +360,7 @@ function vKader(){const an=analyze(),ns=needs(an),f=DATA.meta.finances||{};
  <div><small>Transferbudget</small><b>${money(f.transfer_budget)}</b></div><div><small>Gehaltsbudget / Jahr</small><b>${money(yr(f.wage_budget_week))}</b></div>
  <div><small>Spielergehälter erfasst / Jahr</small><b class="${wagesum>(f.wage_budget_week||1e12)?'bad':''}">${money(yr(wagesum))}</b></div><div><small>Kontostand</small><b>${money(f.balance)}</b></div></div>
  <div class="grid-an"><div class="stack"><div class="card"><h3>${esc(S.formation)} · ${esc(st.name)}</h3>${pitch(an,true)}
- <p class="note">Zahl = Eignung (0–100) für Position + Rolle (mit/gegen den Ball) im gewählten Spielstil. Grün = über, Orange/Rot = unter dem Teamschnitt. Klick auf eine Position zeigt Alternativen.</p></div></div>
+ <p class="note">Zahl = Eignung (0–100) für Position + Rolle (mit/gegen den Ball) im gewählten Spielstil. Grün = über, Orange/Rot = unter dem Teamschnitt. Unter dem Namen stehen Position und Rollenkürzel, der volle Rollenname erscheint beim Überfahren. Klick auf eine Position zeigt Alternativen.</p></div></div>
  <div class="stack">${S.selSlot!=null?slotDetail(an,S.selSlot):''}
  <div class="card"><h2>Schwachstellen</h2>${ns.length?ns.map(n=>`<div class="need"><div class="tag" style="background:${n.lvl==='b'?'rgba(239,91,91,.15);color:var(--bad)':'rgba(242,163,58,.15);color:var(--warn)'}">${PDE[n.s.pos]}</div>
   <div><b>${esc(ROLES[n.s.ip].name)}</b> <span class="muted">/ ${esc(ROLES[n.s.oop].name)}</span><div class="psub">${n.why}</div></div>
@@ -650,7 +655,7 @@ function vSpieler(){const an=analyze();const pos=p=>PK.map((k,i)=>[k,p.pos[i]]).
 /* ================= Programmablauf: geführter Start ================= */
 const DEV=new URLSearchParams(location.search).has('dev');
 let API=null,BOOTED=false;
-const W={view:'boot',state:null,sel:null,sum:null,list:false,pick:'alles',keep:false,busy:false,prog:[0,6,''],error:'',dirVal:'',dirMsg:'',dirOk:false,gameMsg:'',info:'aus'};
+const W={view:'boot',state:null,sel:null,sum:null,list:false,pick:'zuletzt',keep:false,busy:false,prog:[0,6,''],error:'',dirVal:'',dirMsg:'',dirOk:false,gameMsg:'',info:'aus'};
 const PICKS=[['alles','Alles','Kader, Transfers, Taktik, Training, Kaderliste'],['kader','Nur Kaderanalyse','Beste Elf, Schwachstellen'],
  ['transfer','Nur Transfervorschläge','mit Wechselchance'],['taktik','Nur Taktik','Schwachstellen, Trainer, Spielstile'],
  ['training','Nur Trainingsvorschlag','Wochenplan zur Taktik'],['spieler','Nur Kaderliste','alle Spieler mit Attributen']];
@@ -705,7 +710,7 @@ function drawWizard(){const st=W.state||{},el=document.getElementById('wizard');
  else if(W.view==='s2'){const saves=st.saves||[],cur=saves.find(s=>s.path===W.sel),sum=W.sum;
   const info=s=>`<b>${esc(s.name.replace(/\.fm$/i,''))}</b><div class="muted">gespeichert ${dTime(s.saved)}${s.path===W.sel&&sum&&sum.ok?' · '+esc(sum.club)+' · '+dDate(sum.game_date)+' im Spiel':''}</div>`;
   h=`<div class="stepn">Schritt 2 von 3</div><h2>Diesen Spielstand laden?</h2>
-  ${cur?`<div class="pick sel" style="cursor:default">${info(cur)}${sum&&!sum.ok?`<div class="msg err">${esc(sum.error)}</div>`:''}</div>`
+  ${cur?`<div class="pick sel" style="cursor:default">${info(cur)}${sum&&!sum.ok?`<div class="msg err">${esc(sum.error)}</div>`:''}${sum&&sum.ok&&(sum.others||[]).length?`<div class="note">Mehrere Manager in diesem Spielstand: Gezeigt wird ${esc(sum.manager)} (${esc(sum.club)}), nicht ${esc(sum.others.join(', '))}.</div>`:''}</div>`
    :'<p class="msg err">In diesem Ordner liegen keine Spielstände (.fm).</p>'}
   <div class="row" style="margin-top:12px"><button class="btn pri" ${cur&&sum&&sum.ok?'':'disabled'} onclick="show('s3')">Ja, laden</button>
   <button class="btn" onclick="W.list=!W.list;drawWizard()">Anderen Spielstand wählen…</button></div>
@@ -715,35 +720,19 @@ function drawWizard(){const st=W.state||{},el=document.getElementById('wizard');
    ${W.gameMsg?`<div class="msg err">${esc(W.gameMsg)}</div>`:''}<div><button class="btn" onclick="pickGameDir()">Spielordner wählen…</button></div></div>`:''}
   <div class="wzf">${back}<button class="lnk" style="width:auto" onclick="openDir()">Ordner ändern…</button></div>`;}
  else if(W.view==='s3')h=`<div class="stepn">Schritt 3 von 3</div><h2>Welche Analyse möchtest du sehen?</h2>
-  <div class="grid6">${PICKS.map(([k,l,d])=>`<div class="pick ${W.pick===k?'sel':''}" onclick="W.pick='${k}';drawWizard()"><b>${l}</b><div class="muted">${d}</div></div>`).join('')}</div>
+  <div class="grid6">${[...(lastVisible()?[['zuletzt','Wie zuletzt',SECTIONS.filter(x=>lastVisible().includes(x[0])).map(x=>x[1]).join(', ')]]:[]),...PICKS].map(([k,l,d])=>`<div class="pick ${(W.pick==='zuletzt'&&!lastVisible()?'alles':W.pick)===k?'sel':''}" onclick="W.pick='${k}';drawWizard()"><b>${l}</b><div class="muted">${d}</div></div>`).join('')}</div>
   <p class="note">Das ist nur der Startzustand – im Ergebnis lässt sich jeder Bereich jederzeit ein- und ausblenden.</p>
   <div class="wzf"><button class="btn" onclick="show('s2')">Zurück</button><button class="btn pri" onclick="runAnalyse(false)">Analyse starten</button></div>`;
  else if(W.view==='load')h=W.error?`<h2>Der Spielstand konnte nicht eingelesen werden</h2><div class="warnbox" style="margin-top:0">${esc(W.error)}</div>
   <div class="wzf"><button class="btn" onclick="switchSave()">Anderen Spielstand wählen…</button><button class="btn pri" onclick="runAnalyse(W.keep,W.run)">Nochmal versuchen</button></div>`
   :`<h2>Spielstand wird eingelesen</h2><div class="prog"><i style="width:${Math.round(W.prog[0]/Math.max(1,W.prog[1])*100)}%"></i></div>
-  <p class="muted">${esc(W.prog[2])}</p><p class="note">Das dauert je nach Spielstand ein bis zwei Minuten. Der Spielstand wird nur gelesen.</p>`;
+  <p class="muted">${esc(W.prog[2])}</p><p class="note">Das dauert je nach Spielstand rund eine Minute. Der Spielstand wird nur gelesen.</p>`;
  el.innerHTML=`<div class="wzh"><div class="logo">CT</div>Co-Trainer</div><div class="card wzc">${h}</div>${st.version?`<p class="note">Version ${esc(st.version)} · <button class="lnk" style="width:auto;display:inline;padding:0" onclick="openAbout()">Über Co-Trainer</button></p>`:''}`;}
-
-/* Entwicklermodus (?dev=1 im Browser): Daten aus dev-data.json, Python wird nachgestellt */
-async function devApi(){const d=await (await fetch('dev-data.json?v='+Date.now())).json();
- let theme='dark',info='aus',skip=false;try{theme=localStorage.getItem('cotrainer-dev-theme')||'dark';info=localStorage.getItem('cotrainer-dev-info')||'aus';skip=localStorage.getItem('cotrainer-dev-skip')==='1';}catch(e){}
- const dir='C:\\Entwicklung\\games',sv=[{path:'dev.fm',name:d.meta.save||'Entwicklerdaten.fm',saved:d.meta.created}];
- return{get_state:async()=>({saves_dir:dir,suggested_dir:dir,theme,info_level:info,skip_spoiler_warning:skip,version:'Entwicklermodus',saves:sv,lang_db_found:true}),
-  set_info_level:async(l,s=null)=>{if(!['aus','scoutbericht','werte'].includes(l))return{ok:false,error:'Unbekannte Informationsstufe.'};
-   info=l;if(s!==null)skip=!!s;try{localStorage.setItem('cotrainer-dev-info',l);localStorage.setItem('cotrainer-dev-skip',skip?'1':'0');}catch(e){}return{ok:true};},
-  set_saves_dir:async p=>p?{ok:true,count:sv.length}:{ok:false,error:'Ordner nicht gefunden.'},
-  browse_saves_dir:async()=>({path:null}),browse_game_dir:async()=>({path:null}),list_saves:async()=>({saves:sv}),
-  summary:async()=>({ok:true,manager:d.meta.manager,club:d.meta.club_short,game_date:d.meta.date}),
-  about:async()=>({version:'Entwicklermodus',license:'MIT',notices:null}),
-  set_theme:async t=>{theme=t;try{localStorage.setItem('cotrainer-dev-theme',t);}catch(e){}return{ok:true};},
-  set_game_dir:async()=>({ok:false,error:'Im Entwicklermodus nicht verfügbar.'}),
-  analyse:async()=>{const n=6;for(let i=1;i<=n;i++)setTimeout(()=>CT.onProgress(i,n,'Schritt '+i+' von '+n+' (Entwicklerdaten) …'),i*100);
-   setTimeout(()=>CT.onResult(d),n*100+120);return{started:true};}};}
 
 async function boot(){if(BOOTED)return;BOOTED=true;
  const real=window.pywebview&&window.pywebview.api&&window.pywebview.api.get_state;
  try{
-  if(!real&&DEV){API=await devApi();await refresh();show('s3');pickSave(0);return;}
+  if(!real&&DEV){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='dev.js?v='+Date.now();s.onload=ok;s.onerror=no;document.head.append(s);});API=await devApi();await refresh();show('s3');pickSave(0);return;}
   API=window.pywebview.api;await refresh();
   if(!W.state.saves_dir)return openDir();
   openSaves(false);

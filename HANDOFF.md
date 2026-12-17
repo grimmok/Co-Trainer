@@ -29,7 +29,7 @@ Die Seite soll:
 | `cotrainer/api.py` | Brücke Oberfläche ↔ Python (Klasse `Api`). Das Einlesen läuft in einem Thread und meldet sich über `CT.onProgress`, `CT.onResult`, `CT.onError`. |
 | `cotrainer/app.py`, `cotrainer/__main__.py` | Fenster (pywebview, Edge WebView2). Start: `python -m cotrainer`. |
 | `cotrainer/ui/index.html` | Oberfläche (Vanilla JS): geführter Start in drei Schritten, Ergebnis mit ein-/ausblendbaren Bereichen, hell/dunkel. |
-| `tests/` | 55 Tests (pytest); fünf davon brauchen echte Spielstände (Marke `save`). |
+| `tests/` | 179 Tests (pytest); 21 davon brauchen echte Spielstände (Marke `save`). |
 | `build.ps1` | Führt die Tests aus und baut `dist\Co-Trainer.exe` (PyInstaller, eine Datei). |
 | `pyproject.toml` | Paketdaten und Abhängigkeiten (`zstandard`, `pywebview`; Entwicklung: `pytest`, `pyinstaller`). Python ≥ 3.12 in `.venv`. |
 | `config.json` | Nur noch Entwicklerhilfe für Kontrollläufe in der Konsole (Trainerprofil und Taktik pro Verein aus Screenshots). Das Programm benutzt sie nicht. |
@@ -181,6 +181,17 @@ Nutzerdaten:
     - Laut Changelog unterstützt erst 0.18.x die Spielversionen 27.2.0 und 27.2.1. „Osijek2“ (27.2.1) wird damit gelesen, siehe Punkt 23.
     - `Tactic.slots` liefert englische Rollennamen (`in_possession_role`, `out_of_possession_role`), unbekannte als `None`. Keiner widerspricht einer bestätigten Rolle in `ROLE_FP`. Bei Osijek benennt fmsave 11 der 17 unbekannten Rollen. Nichts davon ist in `ROLE_FP` eingetragen, weil die Bestätigung des Nutzers fehlt.
 25. **Konzept „Live-Datenquelle über BepInEx“ (20.11., Cloud-Sitzung):** liegt nur auf `origin/ccr-c4cab4aa-4fxikz` (`docs/konzepte/2026-11-20-live-quelle-bepinex.md`), nicht freigegeben, nichts gebaut. Offene Frage 1 ist beantwortet: FM27 ist ein IL2CPP-Build (`GameAssembly.dll`, `fm_Data/il2cpp_data`).
+
+26. **Offene Punkte abgearbeitet (17.12., Wunsch des Nutzers: erst alle offenen Punkte, dann das Release).**
+    - **Einlesen dauert rund eine statt gut zwei Minuten.** `read_frames` kopierte je Block den ganzen Rest der Datei (Osijek: 67 s für 1.208 Blöcke, jetzt 1 s); die Namenstabellen werden per Suchmuster statt Byte für Byte gefunden; die Speicherbereinigung von Python ist während der Auswertung aus. Osijek2 nach der ersten Änderung: 75 s, gleiche Ergebnisse. Einen Zwischenspeicher gibt es deshalb nicht. Den größten Rest braucht fmsave (35–45 s).
+    - **Mehrere menschliche Manager:** Die Übersicht führt sie hintereinander auf (`Name, Verein, Vereinsnr.`), das Datum folgt erst auf den letzten. Es gilt jetzt der erste, passend zu `managed_clubs()`; Schritt 2 nennt die übrigen. `Trainertest .fm` zeigt Albion FC.
+    - **Manager ohne Verein** (leerer Vereinsname, Vereinsnr. `ff×4`, Beleg „Arbeitslos (v02).fm“ im Ordner „Football Manager 27“): eigene Meldung statt „kein lesbarer FM27-Spielstand“ (`require_club`).
+    - **`read_coach`:** sucht den Namen mit Längenfeld („Trainer Test“ steckte auch in „Trainer Test Zwei“), prüft die Anpassungsfähigkeit auf 1–20 und nimmt nur einen Block bis 800 Byte vor dem Namen. Eine Personen-ID trägt der Block bei menschlichen Managern nicht.
+    - **Programmstart:** eigene Meldung bei Startfehlern (die WebView2-Meldung nur noch, wenn WebView2 fehlt); ist Port 47127 belegt, wird ein wirklich freier Port genommen.
+    - **Oberfläche:** Auf dem Feld stehen nur noch Position und Rollenkürzel, der volle Name im Tooltip; das Feld ist höher (7:12). Überlappungen in allen eingebauten Formationen bei 1010, 1150 und 1280 px geprüft: keine. Schritt 3 bietet „Wie zuletzt“ an, wenn zuletzt nicht alle Bereiche sichtbar waren. Der Entwicklermodus liegt in `cotrainer/ui/dev.js` und wird nicht mitgeliefert.
+    - **Ohne Änderung erledigt:** Ligen ohne Namen gibt es mit fmsave 0.18.7 nicht mehr (Osijek2, Ravenna); Paris hat wirklich keine eigene Taktik gespeichert (auch fmsave findet keine), die Standardformation ist richtig; angrenzende Ligen bei Osijek: First League und Second League, passt zu „HNL und 1. NL“; Nationaltrainer-Spielstände (Südkorea, Curaçao) stammen aus FM26 und werden nicht unterstützt.
+    - **Frisch gewechselte Spieler:** nicht lösbar mit den bekannten Feldern. Finotti (lehnt ab) und Luzi (verhandelt) haben denselben Verein und denselben Vertragsbeginn (27.07.2026); `club_join_date` (01.09. bzw. 01.08.) passt nicht zum Spiel.
+    - Ganze Suite: 179 Tests grün.
 
 ## Erkenntnisse zum Spielstand-Format
 
@@ -381,14 +392,14 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 
 ## Offene Probleme
 
-- **Paris-Spielstand ohne eigene Taktik:** In `tactics_man` stehen nur Formationsvorlagen. Das Programm nimmt dann die Standardformation 4-2-3-1 (`default_tactic`), ein Konsolenlauf mit `config.json` die Taktik von dort. Warum das so ist, ist ungeklärt.
-- **Spielstände ohne gefundenen Kader:** Bei Nationaltrainer-Karrieren (Südkorea 2028, Curaçao) und bei zwei menschlichen Managern (`Trainertest .fm`) findet der Leser keinen eigenen Kader; das Programm meldet das im Klartext (`require_squad`). Bei den alten Karrieren greifen außerdem die Muster für Scoutinggebiet und teils Trainerwerte nicht.
+- ~~**Paris-Spielstand ohne eigene Taktik**~~ geklärt (Punkt 26): In `tactics_man` stehen nur Formationsvorlagen. Das Programm nimmt dann die Standardformation 4-2-3-1 (`default_tactic`), ein Konsolenlauf mit `config.json` die Taktik von dort. Warum das so ist, ist ungeklärt.
+- ~~**Spielstände ohne gefundenen Kader**~~ geklärt (Punkt 26). War: Bei Nationaltrainer-Karrieren (Südkorea 2028, Curaçao) und bei zwei menschlichen Managern (`Trainertest .fm`) findet der Leser keinen eigenen Kader; das Programm meldet das im Klartext (`require_squad`). Bei den alten Karrieren greifen außerdem die Muster für Scoutinggebiet und teils Trainerwerte nicht.
 - **Fester Port 47127** für die Oberfläche (`UI_PORT` in `app.py`): Ist er belegt, vergisst das Programm für diesen Lauf Rollenwahl, Filter und sichtbare Bereiche.
 - **Nur 19 Rollen bekannt:** Bekannt sind nur die Rollen der aktuellen Taktik. Alle anderen erscheinen als „?“ mit Standardrolle. Der Rollentest läuft, siehe „Nächste Schritte“.
 - **Zuordnung ZOM-Rolle unsicher:** Für die Rolle mit Ball am ZOM (Kürzel „F“) ist „Freie Rolle“ angenommen. Der genaue FM27-Name ist unbestätigt (in `lang_db` fehlen u. a. die IDs 1810, 1826, 1828–1833, 1848, 1870).
 - **Unbekannter Einfluss der Spieleranweisungen:** Ob individuelle Spieleranweisungen die Unterblöcke verändern und damit den Fingerabdruck brechen, ist ungeprüft.
 - **Fehlende Spieler:** Beim eigenen Leser (Rückfall) fehlen einzelne Spieler, z. B. Otávio und Ikoné bei Paris, und Leihspieler werden nicht immer erkannt. Mit fmsave als Quelle ist das gelöst.
-- **Einlesen dauert rund zwei Minuten:** Beide Leser (fmsave und der eigene) entpacken den Spielstand je einmal.
+- ~~**Einlesen dauert rund zwei Minuten**~~ behoben (Punkt 26): Beide Leser (fmsave und der eigene) entpacken den Spielstand je einmal.
 - **Nicht ausgelesen werden:** Scoutingbudget, Staffattribute anderer Trainer, Teamanweisungen (fmsave liest Scoutingbudget und Staffattribute). Die Ligastufe wird nur aus der Vereinsreputation abgeleitet.
 - **Trainertendenzen:** Die 15 Neigungen des eigenen Managers werden gelesen, stehen aber überall auf 10. Im Spiel ergeben sich die Tendenzen aus dem Führungsstil („Ihr Stil“: 3 Trainings-, 2 Mentalkarten); Co-Trainer lässt diese Karten pro Karriere auswählen (Teil 3). Ob die Wahl im Spielstand steht, ist offen.
 - **Zielstrebigkeit und Streitlust des Managers ändern sich zwischen Spielständen ohne Zutun** (z. B. Paris: 14 → 10); Ursache unbekannt.
@@ -396,7 +407,7 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 - **Spielstandwahl:** Backups sind ausgeschlossen, aber `find_save` nimmt weiterhin den neuesten Spielstand *jeder* Karriere (keine Einschränkung auf einen Manager).
 - **Ungeprüfte Werte:** Das garantierte Mindestbudget für die nächste Saison ist nicht mit dem Spiel abgeglichen. Die Wechselchance ist eine Annahme (seit Teil 2b aus der Vereinsreputation).
 - **Osijek-Kontostand:** Der Test prüft nur „> 0“, weil der Nutzer mit Osijek weiterspielt. Abgleich per Screenshot am 15.11.: 6,82 Mio. € im Spiel, gelesen 6.824.841 €; Transferbudget, Gehaltskosten (2,37 Mio. €/J.) und verfügbares Gehaltsbudget (248K €/J.) stimmen ebenfalls.
-- **Ligen ohne Namen:** Einige Wettbewerbe heißen „Wettbewerb 6026“, „Wettbewerb 6027“ (u. a.), weil ihr Name in `lang_db` fehlt; sie erscheinen so in der Spalte „Liga“. „Testimonial“ (Abschiedsspiele) wurde als Liga erkannt und ist seit 15.11. in `CUP_WORDS` ausgeschlossen.
+- ~~**Ligen ohne Namen**~~ behoben mit fmsave 0.18.7 (Punkt 26): Einige Wettbewerbe heißen „Wettbewerb 6026“, „Wettbewerb 6027“ (u. a.), weil ihr Name in `lang_db` fehlt; sie erscheinen so in der Spalte „Liga“. „Testimonial“ (Abschiedsspiele) wurde als Liga erkannt und ist seit 15.11. in `CUP_WORDS` ausgeschlossen.
 - **Spiel läuft:** Speichert das Spiel während des Einlesens, bricht fmsave ab (`SaveChangedError`) und der eigene Leser findet bei Osijek keinen Kader. Dann den Spielstand später neu einlesen.
 
 ## Nächste Schritte
@@ -405,8 +416,9 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
 
 1. ~~Spielstand aus dem aktualisierten Spiel prüfen~~ erledigt (Punkt 23).
 2. ~~fmsave auf 0.18.7 anheben~~ erledigt (Punkt 24).
-3. **Als Nächstes: 1.0.1 veröffentlichen.** 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
-4. Osijek-Rollen vom Nutzer bestätigen lassen (Vorschläge aus fmsave 0.18.7), dann in `ROLE_FP` eintragen.
+3. **1.0.1 veröffentlichen, sobald der Nutzer zustimmt** (17.12.: erst die offenen Punkte). 1.0.0 liest bei Spielständen aus 27.2.1 weder Taktik noch Scoutinggebiet, Kontostand und Wochenpläne (Release-Ablauf siehe unten, Punkt 3).
+4. Osijek-Rollen vom Nutzer bestätigen lassen (Vorschläge aus fmsave 0.18.7), dann in `ROLE_FP` eintragen. Am einfachsten: Screenshots des Taktikbildschirms mit und gegen den Ball, das klärt alle 17 unbekannten Rollen auf einmal.
+5. Offen und nur mit dem Nutzer lösbar: Teamanweisungen und übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), „Mindestbudget nächste Saison“ (Screenshot), Vergleich der Bereiche mit „Taktische Effektivität“ (Screenshot), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support.
 
 ### Als Nächstes (Stand 15.11. spät, `main` = Version 1.0.0, Release `v1.0.0` auf GitHub, Repo öffentlich, 150 Tests grün)
 

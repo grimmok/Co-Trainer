@@ -41,11 +41,15 @@ def test_main_creates_window_with_persistent_storage(fake_gui, tmp_path):
     assert fake_gui["boxes"] == []
 
 
-def test_busy_port_falls_back_to_a_random_one(fake_gui):
+def test_busy_port_falls_back_to_a_free_one(fake_gui):
+    # None reicht nicht: pywebview nähme dann immer 42001, und ein drittes Fenster scheiterte daran
     with socket.socket() as s:
         s.bind(("127.0.0.1", app.UI_PORT))
         app.main()
-    assert fake_gui["start"]["http_port"] is None
+    port = fake_gui["start"]["http_port"]
+    assert isinstance(port, int) and port not in (0, app.UI_PORT, 42001)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", port))                      # wirklich frei
 
 
 def test_missing_webview2_shows_message_instead_of_window(fake_gui, monkeypatch):
@@ -58,4 +62,5 @@ def test_start_failure_shows_message(fake_gui, monkeypatch):
     def boom(*a, **k): raise RuntimeError("kaputt")
     monkeypatch.setattr(webview, "start", boom)
     app.main()
-    assert "WebView2-Laufzeit" in fake_gui["boxes"][0]
+    box = fake_gui["boxes"][0]
+    assert "WebView2" not in box and "konnte nicht gestartet werden" in box and "RuntimeError" in box

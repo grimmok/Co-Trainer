@@ -9,6 +9,8 @@ from .api import Api
 UI_PORT = 47127         # fester Port: die Oberfläche merkt sich ihren Zustand pro Adresse (localStorage)
 WEBVIEW2_MISSING = ('Co-Trainer braucht die Microsoft-Edge-WebView2-Laufzeit. Sie ist bei Windows 10/11 normalerweise '
                     'vorhanden. Bitte über Windows Update oder von microsoft.com nachinstallieren.')
+START_FAILED = ('Co-Trainer konnte nicht gestartet werden ({}). Bitte das Programm neu starten. Hilft das nicht, '
+                'bitte die Meldung auf GitHub melden.')
 WEBVIEW2_CLIENTS = ('{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', '{2CD8A007-E189-409D-A2C8-9AF4EF3C72AA}',
                     '{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}', '{65C35B14-6C1D-4122-AC46-7148CC9D6497}')
 
@@ -44,13 +46,15 @@ def message_box(text):
 
 
 def _port():
-    """UI_PORT, wenn er frei ist; sonst None (pywebview nimmt dann einen zufälligen Port)."""
-    with socket.socket() as s:
-        try:
-            s.bind(('127.0.0.1', UI_PORT))
-        except OSError:
-            return None
-    return UI_PORT
+    """UI_PORT, wenn er frei ist, sonst ein beliebiger freier Port (ohne Angabe nähme pywebview immer 42001)."""
+    for port in (UI_PORT, 0):
+        with socket.socket() as s:
+            try:
+                s.bind(('127.0.0.1', port))
+            except OSError:
+                continue
+            return s.getsockname()[1]
+    return None
 
 
 def main():
@@ -64,5 +68,5 @@ def main():
                                             min_size=(1000, 700), background_color='#0f1216')
         webview.start(private_mode=False, http_port=_port(),
                       storage_path=os.path.join(os.path.dirname(settings.settings_path()), 'webview'))
-    except Exception:
-        message_box(WEBVIEW2_MISSING)
+    except Exception as e:
+        message_box(START_FAILED.format(type(e).__name__))

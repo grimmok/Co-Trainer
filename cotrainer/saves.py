@@ -67,7 +67,7 @@ def _last_frame(data):
 
 
 def read_summary(path):
-    """Manager, Verein und Spieldatum (ISO) – liest nur Inhaltsverzeichnis und save_game_summary, nicht game_db."""
+    """Manager, Verein, Spieldatum (ISO) und weitere menschliche Manager (others) – liest nur Inhaltsverzeichnis und save_game_summary, nicht game_db."""
     error = extract.SaveReadError(f'Das ist kein lesbarer FM27-Spielstand: {os.path.basename(path)}')
     try:
         with open(path, 'rb') as f:
@@ -93,4 +93,6 @@ def read_summary(path):
     s = extract.parse_summary(raw)
     if not s['manager'] or not s['game_date']:
         raise error
-    return dict(manager=s['manager'], club=s['club'], game_date=s['game_date'].isoformat())
+    extract.require_club(s)
+    return dict(manager=s['manager'], club=s['club'], game_date=s['game_date'].isoformat(),
+                others=s['others'])

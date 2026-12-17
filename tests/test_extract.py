@@ -1,4 +1,5 @@
 import datetime
+import os
 
 import pytest
 from cotrainer import extract
@@ -48,20 +49,22 @@ def test_save_is_opened_read_only(monkeypatch, tmp_path):
 
 
 def test_result_without_own_squad_is_a_clear_error():
-    # z. B. Nationaltrainer oder Spielstand mit zwei Managern: der Leser findet keinen eigenen Kader
+    # z. B. Nationaltrainer: der Leser findet keinen eigenen Kader
     with pytest.raises(extract.SaveReadError, match="kein Kader des eigenen Vereins"):
         extract.require_squad([], "Südkorea.fm")
     assert extract.require_squad([{"id": 1}], "x.fm") is None
 
 
 @pytest.mark.save
-def test_two_manager_save_reports_missing_squad(ravenna_save):
+def test_two_manager_save_shows_first_manager(ravenna_save):
     import os
     path = os.path.join(os.path.dirname(ravenna_save), "Trainertest .fm")
     if not os.path.isfile(path):
         pytest.skip("Trainertest .fm fehlt")
-    with pytest.raises(extract.SaveReadError, match="kein Kader des eigenen Vereins"):
-        extract.analyse(path)
+    data = extract.analyse(path)
+    m = data["meta"]
+    assert m["manager"] == "Trainer Test" and m["club"] == "Albion FC" and m["source"] == "fmsave"
+    assert len(data["squad"]) >= 20 and data["coach"]["source"] == "Spielstand"
 
 
 def test_coach_with_empty_manager_name_is_not_searched():
@@ -610,3 +613,101 @@ def test_training_weeks_old_and_27_2(kennung):
     woche = bytes.fromhex(kennung + '981aea0701' + '042c012c012c0100' * 7) + len(name).to_bytes(4, 'little') + name
     _, weeks = extract.training({0: bytes(40) + woche + bytes(20)}, {'training_man': 0})
     assert weeks == [[['2026-06-01', 'Erholungswoche']]]
+
+
+# ---- Einlesen: jeder Block darf nur sich selbst kosten, nicht den ganzen Rest der Datei
+def test_read_frames_returns_all_frames_and_offsets(tmp_path):
+    import random
+    import zstandard
+    rnd = random.Random(1)
+    inhalte = [rnd.randbytes(n) for n in (10, 700_000, 0, 300_000, 5)]
+    c, daten, offs = zstandard.ZstdCompressor(), b'K' * 26, []
+    for x in inhalte:
+        offs.append(len(daten)); daten += c.compress(x)
+    p = tmp_path / 'x.fm'; p.write_bytes(daten)
+    assert extract.read_frames(str(p)) == (inhalte, offs)
+
+
+def test_read_frames_is_linear(tmp_path):
+    # früher wurde je Block der Rest der Datei kopiert (Osijek: 67 s für 1208 Blöcke)
+    import time
+    import zstandard
+    klein, gross = zstandard.compress(b'x'), zstandard.compress(os.urandom(40_000_000))
+    p = tmp_path / 'x.fm'; p.write_bytes(bytes(26) + klein * 1500 + gross)
+    t = time.perf_counter()
+    frames, _ = extract.read_frames(str(p))
+    assert len(frames) == 1501 and time.perf_counter() - t < 5
+
+
+# ---- mehrere menschliche Manager („Trainertest .fm“)
+def _eintrag(manager, verein, nr=b'\xd3\x69\xa6\x04'):
+    m, v = manager.encode(), verein.encode()
+    return len(m).to_bytes(4, 'little') + m + len(v).to_bytes(4, 'little') + v + nr
+
+
+def test_parse_summary_takes_first_of_several_managers():
+    kopf, datum = b'27.0.0\x01\x00\x00\x00\xaa\x0e\x02', b'\x05\x1a\xea\x07'
+    einer = extract.parse_summary(kopf + _eintrag('Ivan Kurasic', 'NK Osijek') + datum)
+    assert einer == dict(manager='Ivan Kurasic', club='NK Osijek', game_date=datetime.date(2026, 1, 5), others=[])
+    drei = extract.parse_summary(kopf + _eintrag('Trainer Test', 'Albion') + _eintrag('Trainer Test Zwei', 'Defensor Sporting')
+                                 + _eintrag('Dritte', 'Boca') + datum)
+    assert (drei['manager'], drei['club'], drei['others']) == ('Trainer Test', 'Albion', ['Trainer Test Zwei', 'Dritte'])
+    assert drei['game_date'] == datetime.date(2026, 1, 5)
+
+
+def _trainer(name, wert, abstand=450):
+    """Staff-Block (0c, 26 Neigungen, 26 Attribute, ff×4) und dahinter der Personenkopf mit Name."""
+    block = b'\x0c' + bytes([10] * 26) + bytes([wert] * 26) + b'\xff' * 4
+    n = name.encode()
+    kopf = b'\xff' * 4 + b'\x00' + len(n).to_bytes(4, 'little') + n + bytes(22) + bytes([11] * 8)
+    return block + bytes(abstand - len(block) - 9) + kopf + bytes(400)
+
+
+def test_read_coach_needs_the_exact_name():
+    d = bytes(3000) + _trainer('Trainer Test', 50) + _trainer('Trainer Test Zwei', 90)
+    assert extract.read_coach(d, 'Trainer Test')['coaching']['Offensive'] == 10
+    assert extract.read_coach(d, 'Trainer Test Zwei')['coaching']['Offensive'] == 18
+
+
+def test_read_coach_ignores_block_of_another_person():
+    # der Block liegt 450–575 Byte vor dem Namen; weiter vorn gehört er zu jemand anderem
+    assert extract.read_coach(bytes(3000) + _trainer('Ivan Kurasic', 50, abstand=1500), 'Ivan Kurasic') is None
+
+
+def test_read_coach_rejects_impossible_personality():
+    d = (bytes(3000) + _trainer('Ivan Kurasic', 50)).replace(bytes([11] * 8), bytes([0] * 8))
+    assert extract.read_coach(d, 'Ivan Kurasic') is None
+
+
+def _namen(start, n):
+    return b''.join((start + i).to_bytes(4, 'little') + len(x).to_bytes(4, 'little') + x
+                    for i, x in ((i, f'Näme{i}'.encode()) for i in range(n)))
+
+
+def test_name_tables_finds_the_two_largest_quickly():
+    import time
+    vor, nach, klein = _namen(7, 5000), _namen(1, 8000), _namen(3, 1200)
+    d = bytes(6_000_000) + b'\x05' + vor + b'\xff' * 9 + klein + bytes(2_000_000) + nach + bytes(12_000_000)
+    t = time.perf_counter()
+    v, n = extract.name_tables(extract.DB(d))
+    assert (len(v), v[7], len(n), n[8000]) == (5000, 'Näme0', 8000, 'Näme7999')
+    assert time.perf_counter() - t < 0.8                 # Byte für Byte waren es mehrere Sekunden
+
+
+def test_analyse_restores_garbage_collection(monkeypatch):
+    import gc
+    seen = []
+    _readable(monkeypatch, lambda *a: seen.append(gc.isenabled()) or {'meta': {}})
+    extract.analyse('x.fm')
+    assert seen == [False] and gc.isenabled()
+
+
+def test_manager_without_club_gets_a_clear_message(monkeypatch):
+    # „Arbeitslos (v02).fm“: Vereinsname leer, Vereinsnummer ff×4; früher „kein lesbarer FM27-Spielstand“
+    name = 'Haribaert Kachinski'.encode()
+    raw = b'27.0.0\x00\xaa\x0e\x01' + len(name).to_bytes(4, 'little') + name + bytes(4) + b'\xff' * 4 + b'2\x01\xea\x07'
+    s = extract.parse_summary(raw)
+    assert (s['manager'], s['club'], s['game_date']) == ('Haribaert Kachinski', '', datetime.date(2026, 11, 2))
+    with pytest.raises(extract.SaveReadError, match='keinen Verein'):
+        extract.require_club(s)
+    extract.require_club(dict(manager='A', club='B'))
