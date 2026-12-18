@@ -57,12 +57,31 @@ def _port():
     return None
 
 
+def no_cache_for_window_files():
+    """Das Fenster soll Oberflächen-Dateien nie zwischenspeichern. pywebview setzt dafür „Cache-Control: no-store“,
+    bottle.static_file gibt aber eine eigene Antwort zurück, deren Kopfzeilen die gesetzten ersetzen. Ohne Angabe
+    schätzt WebView2 die Haltbarkeit aus dem Dateialter und hob die alte suche.js nach einer Änderung stundenlang
+    auf; die neue index.html rief dann eine fehlende Funktion auf (TypeError beim Anzeigen)."""
+    import bottle
+    if getattr(bottle.static_file, 'no_cache', False):
+        return
+    static_file = bottle.static_file
+
+    def serve(*args, **kwargs):
+        response = static_file(*args, **kwargs)
+        response.set_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+        return response
+    serve.no_cache = True
+    bottle.static_file = serve
+
+
 def main():
     if not webview2_installed():
         message_box(WEBVIEW2_MISSING)
         return
     import webview
     settings.take_over_old_folder()
+    no_cache_for_window_files()
     api = Api()
     try:
         api._window = webview.create_window('Kaderkompass', ui_path(), js_api=api, width=1280, height=860,

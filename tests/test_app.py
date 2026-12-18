@@ -1,6 +1,9 @@
 import os
 import socket
+import time
+import urllib.request
 
+import bottle
 import pytest
 import webview
 
@@ -71,3 +74,33 @@ def test_main_takes_over_data_of_the_old_name_before_start(fake_gui, tmp_path):
     (tmp_path / "Co-Trainer" / "webview" / "x").write_text("gemerkt", encoding="utf-8")
     app.main()
     assert (tmp_path / "Kaderkompass" / "webview" / "x").read_text(encoding="utf-8") == "gemerkt"
+
+
+@pytest.fixture
+def keep_static_file(monkeypatch):
+    """Die Tests dürfen bottle.static_file ersetzen; danach wird das Original zurückgesetzt."""
+    monkeypatch.setattr(bottle, "static_file", bottle.static_file)
+
+
+def test_window_files_are_never_cached(keep_static_file):
+    # Ohne Angabe hob WebView2 die alte suche.js stundenlang auf, die neue index.html rief dann eine fehlende
+    # Funktion auf (TypeError beim Anzeigen). pywebview setzt die Angabe, bottle.static_file verwirft sie.
+    from webview.http import BottleServer
+    app.no_cache_for_window_files()
+    app.no_cache_for_window_files()                   # zweimal aufgerufen: nur einmal eingehängt
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
+    address, _, _ = BottleServer.start_server([app.ui_path()], port)
+    for name in ("index.html", "suche.js", "taktik.js"):
+        for _ in range(50):
+            try:
+                with urllib.request.urlopen(address + name, timeout=5) as r:
+                    headers = r.headers; break
+            except OSError:
+                time.sleep(0.1)
+        assert "no-store" in headers.get("Cache-Control", ""), name
+
+
+def test_main_switches_off_caching_before_start(fake_gui, keep_static_file):
+    app.main()
+    assert getattr(bottle.static_file, "no_cache", False)

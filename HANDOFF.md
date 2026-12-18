@@ -35,7 +35,7 @@ Die Seite soll:
 | `cotrainer/plans.py` | Wochenpläne als FM27-Plandateien (`.fmf`) für den Ordner `schedules` (Export-Knopf auf der Trainingsseite, Punkt 36). AES-128-CTR in reinem Python, zstd über `zstandard`. |
 | `cotrainer/packing.py` | Packt den Transferpool für die Übergabe an die Oberfläche (`pack_pool`, nach `guard.assert_public`); ausgepackt wird mit `SUCHE.unpackPool` in `suche.js` (Punkt 37). |
 | `cotrainer/familiarity.py` | Eingeübte Taktik (im Spiel „Taktische Effektivität“) aus Mannschaftssatz und Spielerdatensätzen. |
-| `tests/` | 249 Tests (pytest); 29 davon brauchen echte Spielstände (Marke `save`). |
+| `tests/` | 251 Tests (pytest); 29 davon brauchen echte Spielstände (Marke `save`). |
 | `build.ps1` | Führt die Tests aus und baut `dist\Co-Trainer.exe` (PyInstaller, eine Datei). |
 | `pyproject.toml` | Paketdaten und Abhängigkeiten (`zstandard`, `pywebview`; Entwicklung: `pytest`, `pyinstaller`). Python ≥ 3.12 in `.venv`. |
 | `config.json` | Nur noch Entwicklerhilfe für Kontrollläufe in der Konsole (Trainerprofil und Taktik pro Verein aus Screenshots). Das Programm benutzt sie nicht. |
@@ -289,6 +289,11 @@ Nutzerdaten:
     - **Suche:** Ein Spieler, dessen Name genau dem Suchwort entspricht, steht zuerst („riquelme“ → Riquelme, CR Vasco da Gama).
     - Ganze Suite 249 Tests grün (neu: `tests/test_packing.py`, Osijek-Test „alle Spieler im Gebiet“), 53 JS-Tests.
     - **Offen:** Mit dem Nutzer prüfen, ob die Vorschläge jetzt passen; die Scoutliste des Spiels (34 empfohlene Spieler) ist eine Auswahl der Scouts und muss nicht deckungsgleich sein.
+38. **TypeError beim Anzeigen nach dem Umbau: Zwischenspeicher des Fensters (18.12., Zweig `transfer-suche`).**
+    - **Fehlerbild:** „Das Ergebnis konnte nicht angezeigt werden (TypeError).“ beim ersten Start nach Punkt 37 (Screenshot `Pictures\fm tool\Screenshot 2026-12-18 212056.png`). Im Browser, im Fenster mit Kopie des Nutzerspeichers und im echten Ablauf über `Api._run` nicht nachstellbar.
+    - **Ursache:** pywebview setzt für die Oberflächen-Dateien „Cache-Control: no-store“, `bottle.static_file` gibt aber eine eigene Antwort zurück, deren Kopfzeilen die gesetzten ersetzen (`HTTPResponse.apply`). Es kommt nur `Last-Modified` an; WebView2 schätzt die Haltbarkeit aus dem Dateialter (rund 10 %). Die alte `suche.js` vom Vortag galt nach dem Start um 19:30 noch rund zwei Stunden; die neue `index.html` rief `SUCHE.unpackPool` auf, das es darin nicht gab.
+    - **Behoben:** `app.no_cache_for_window_files()` (vor `webview.start`) hängt die Angabe an jede Antwort von `bottle.static_file`. Nachgewiesen mit einer Kopie der Oberfläche und geänderter `suche.js`: ohne Korrektur blieb die alte Fassung, mit Korrektur kam die neue. Tests in `tests/test_app.py` (Kopfzeile kommt an, `main` schaltet es ein). Aufgefallen bei `python -m cotrainer` nach Änderungen; die `.exe` ist vermutlich kaum betroffen (entpackt bei jedem Start neu, frisches Dateidatum, nicht geprüft), die Korrektur gilt für beide.
+    - Ganze Suite 251 Tests grün, 53 JS-Tests.
 
 ## Erkenntnisse zum Spielstand-Format
 
