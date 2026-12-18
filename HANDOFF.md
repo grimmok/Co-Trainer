@@ -239,6 +239,13 @@ Nutzerdaten:
     - Ein Saisonplan hatte bis zu 66 Zeilen. Jetzt: die Woche, in der das Spieldatum liegt (Markierung „diese Woche“), und die sieben folgenden, darüber „Woche 6–13 von 66“; der ganze Plan eingeklappt darunter. Beginnt ein Plan später, ab seiner ersten Woche; ist er vorbei, nur seine letzte. `TAKTIK.planWindow` (Tests in `tests/js/taktik.test.mjs`), Anzeige `planBlock` in `index.html` (`PLAN_WEEKS=8`).
     - Geprüft mit Osijek (Spielstand 06.07.2026): Plan 1 zeigt 8 von 66, Plan 2 die restlichen 7 von 12. Ganze Suite: 223 Tests grün.
 
+33. **Training: Vier-Wochen-Plan aus zwei Wochenplänen (18.12., Zweig `transfer-suche`).** Wunsch des Nutzers: schwächste Baustelle immer dabei, weniger Markierungen, für vier Wochen planen mit einfacher Umsetzung im Spiel.
+    - **Fehler behoben:** Die schwächste Baustelle (Osijek: „Formation ohne Ball“, 10,9) fehlte in der Woche, weil fünf „wenig eingeübte“ Einheiten sie verdrängten. `trainingPull` stellt jetzt die schwächste Baustelle an die erste Stelle, dann wenig Eingeübtes, dann die übrigen Baustellen.
+    - **„Wenig eingeübt“** (`famFocus`): nur noch die Bereiche mit den wenigsten Segmenten, wie der Balken im Spiel, unter dem Schnitt, höchstens drei. Osijek: Pressinglinie, Passstil, Pressingfalle (je 3 Segmente) statt fünf.
+    - **Vier Wochen = Wochenplan A, B, A, B** (`twoWeeks`, `cycleStart` in `taktik.js`). B ist eine Kopie von A; Feedback, schwächste Baustelle und wenig Eingeübtes stehen in beiden, B tauscht nur weitere Baustellen ein, die in A keinen Platz hatten (an der Stelle der Einheit mit dem geringsten Vorrang), und wechselt die zweite fußballerische Einheit (Do E1). Angezeigt: vier Wochen mit Datum (ab dem Montag des Spieldatums bzw. dem nächsten), Raster für A, Änderungsliste für B, Anleitung „So setzt du den Plan im Spiel um“ (Pläne „Kaderkompass A/B“ anlegen, B als Kopie, Wochen belegen, nach vier Wochen neu einlesen). Osijek: B ändert genau ein Feld.
+    - **Unbestätigt:** Die Begriffe der Anleitung (Wochenplan anlegen, kopieren, Wochen belegen) sind nicht mit FM27 abgeglichen. Mit einem Screenshot der Trainingsplanung im Spiel prüfen und angleichen.
+    - Nicht umgesetzt (vom Nutzer nicht gewählt): eigene Woche für die Saisonvorbereitung, kürzerer Erklärtext. Ganze Suite: 223 Tests grün.
+
 ## Erkenntnisse zum Spielstand-Format
 
 ### Container
@@ -492,14 +499,14 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
    ~~1.0.1 veröffentlichen~~ am 17.12. vom Nutzer freigegeben: Release https://github.com/grimmok/Co-Trainer/releases/tag/v1.0.1, `Co-Trainer.exe` 12,3 MB, SHA-256 `5ec959d6a2a851844e27769324188c74995c68b0b58e5908a9fa167466784789`. Vorher geprüft: 216 Tests grün; die gebaute `.exe` mit eigenem `APPDATA` gestartet und Osijek2 über den WebView2-Debugport eingelesen (53 s, 0 unbekannte Rollen, keine Konsolenfehler).
 4. ~~Osijek-Rollen~~ erledigt (Punkt 27), alle 22 bestätigt.
 5. Offen und nur mit dem Nutzer lösbar: Reihenfolge der Vertrautheitslisten (Punkt 28, Klärung über ein Spiel mit geänderter Pressingfalle), übrige Rollen (Testspielstände), Attribute 7 und 23 des Managers (Editor-Test), Torwartwahl bei Paris, Stil-Annäherungen, BepInEx-Konzept, alte Commits beim GitHub-Support (im Anfragetext `grimmok/Co-Trainer` durch `grimmok/Kaderkompass` ersetzen; die Commit-IDs bleiben).
-6. **Version 1.0.3 (Suche und acht Wochen, Punkte 31 und 32).** Stand: Zweig `transfer-suche` mit `522d6a0` und `48a6fba`, nicht in `main`, nicht gepusht. Ablauf, jeder Schritt mit Zustimmung des Nutzers:
-   1. Der Nutzer probiert beides im Programm aus (`.venv\Scripts\python -m cotrainer`): Suche auf allen drei Informationsstufen, Wochenpläne mit seinem aktuellen Spielstand.
+6. **Version 1.0.3 (Suche, acht Wochen, Vier-Wochen-Training; Punkte 31–33).** Stand: Zweig `transfer-suche` mit `522d6a0` und `48a6fba`, nicht in `main`, nicht gepusht. Ablauf, jeder Schritt mit Zustimmung des Nutzers:
+   1. Der Nutzer probiert alles im Programm aus (`.venv\Scripts\python -m cotrainer`): Suche auf allen drei Informationsstufen, Wochenpläne und Vier-Wochen-Training mit seinem aktuellen Spielstand. Dabei die Begriffe der Anleitung im Training mit dem Spiel abgleichen (Screenshot der Trainingsplanung).
    2. Zweig in `main` übernehmen (vorspulen), Version in `pyproject.toml` und `cotrainer/__init__.py` auf 1.0.3.
    3. `.\build.ps1` → `dist\Kaderkompass.exe` (der Dateiname ist seit 1.0.2 nicht mehr `Co-Trainer.exe`). Die `.exe` mit eigenem `APPDATA` über den WebView2-Debugport prüfen (Skripte `exe.mjs`/`exe2.mjs` im Scratchpad; ggf. neu schreiben): Version, Einlesen, Suchfeld, Wochenpläne, keine Konsolenfehler, Spielstand unverändert.
    4. Pushen, `gh release create v1.0.3 dist\Kaderkompass.exe` mit Hash, Download nachprüfen.
    5. Discord: alten Beitrag in #downloads löschen, neuen posten (Vorlage Punkt 30, „Neu“-Liste anpassen); im Thread kurz auf das Update hinweisen.
 7. **Discord (Nutzer):** Thread im Modding-Forum und Beitrag in #downloads nach `docs/release/ankuendigung-1.0.2.md` anlegen, falls noch nicht geschehen. Danach Rückmeldungen aus Thread und GitHub-Issues hier einordnen; Fehlerberichte anderer Spieler gehen vor alles andere. Rollen mit „?“ aus Screenshots anderer Spieler nur eintragen, wenn die Rolle eindeutig zu sehen ist (Regel in CLAUDE.md).
-8. **Tests schneller:** Die Teile mit echten Spielständen laufen parallel in fünf Teilen rund 1,5 Minuten; der längste ist `tests/test_extract.py -m save -k "not osijek"` (20 Tests). Den beim nächsten Mal weiter aufteilen.
+8. **Tests schneller:** In sieben parallelen Teilen dauert die ganze Suite rund zwei Minuten: `-m "not save"`; `test_extract.py -m save` mit `-k "osijek"`, `-k "not osijek and pick_first"`, `-k "not osijek and pick_chosen"`, `-k "not osijek and not pick_first and not pick_chosen"`; übrige Dateien `-m save --ignore=tests/test_extract.py` mit `-k "osijek"` und `-k "not osijek"`. Am längsten brauchen die drei Osijek-Tests in `test_extract.py` (rund 2 Minuten, ein Einlesen je Test).
 
 ### Als Nächstes (Stand 15.11. spät, vor 1.0.1; Punkte 2 und 5 sind teilweise überholt, es gilt „Zuerst“)
 

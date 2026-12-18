@@ -254,19 +254,24 @@ test('famSegments: Füllstand wie die Anzeige im Spiel (Screenshot Osijek 17.12.
   assert.equal(T.famSegments(null), null);
 });
 
-test('famFocus: am wenigsten eingeübte Bereiche zuerst, nur solche unter dem Schnitt', () => {
+test('famFocus: nur die Bereiche mit dem kürzesten Balken im Spiel, unter dem Schnitt, höchstens drei', () => {
+  // Osijek: 3 Segmente bei Passstil, Pressinglinie, Pressingfalle; 4 bei Spielaufbau und Pressingintensität
   const fam = {fmb:38.1, pass:15.5, aufbau:17.0, chancen:29.2, fob:30.6, linie:12.5, intens:17.3, falle:16.1};
-  assert.deepEqual(T.famFocus(fam).map(a => a.name), ['Pressinglinie', 'Passstil', 'Pressingfalle', 'Spielaufbau', 'Pressingintensität']);
-  assert.deepEqual(T.famFocus({...fam, linie:null, falle:null}).map(a => a.key), ['pass', 'aufbau', 'intens']);
+  assert.deepEqual(T.famFocus(fam).map(a => a.name), ['Pressinglinie', 'Passstil', 'Pressingfalle']);
+  assert.deepEqual(T.famFocus({...fam, linie:null, falle:null}).map(a => a.key), ['pass']);
+  // vier Bereiche gleich kurz: die drei am wenigsten eingeübten
+  assert.deepEqual(T.famFocus({...fam, aufbau:14, intens:13}).map(a => a.key), ['linie', 'intens', 'aufbau']);
   assert.deepEqual(T.famFocus(undefined), []);
   // alles gleich gut oder schon fast voll eingeübt: nichts vorziehen
   assert.deepEqual(T.famFocus(Object.fromEntries(T.AREAS.map(a => [a.key, 40]))), []);
   assert.deepEqual(T.famFocus(Object.fromEntries(T.AREAS.map((a, i) => [a.key, 88 + i]))), []);
 });
 
-test('trainingPull: eingeübter Stand vor den Baustellen aus den Attributen, ohne Doppelte', () => {
+test('trainingPull: schwächste Baustelle zuerst, dann wenig Eingeübtes, dann die übrigen Baustellen, ohne Doppelte', () => {
   const A = k => T.AREAS.find(x => x.key === k);
-  assert.deepEqual(T.trainingPull([A('linie'), A('pass')], [A('pass'), A('chancen')]).map(a => a.key), ['linie', 'pass', 'chancen']);
+  assert.deepEqual(T.trainingPull([A('linie'), A('pass')], [A('fob'), A('pass'), A('chancen')]).map(a => a.key), ['fob', 'linie', 'pass', 'chancen']);
+  assert.deepEqual(T.trainingPull([A('linie'), A('pass')], [A('pass'), A('chancen')]).map(a => a.key), ['pass', 'linie', 'chancen']);
+  assert.deepEqual(T.trainingPull([A('linie')], []).map(a => a.key), ['linie']);
   assert.deepEqual(T.trainingPull([], [A('chancen')]).map(a => a.key), ['chancen']);
 });
 
@@ -300,4 +305,23 @@ test('planWindow: Plan beginnt erst später oder ist fast vorbei', () => {
 test('planWindow: andere Länge', () => {
   const plan = Array.from({length: 10}, (_, i) => [new Date(Date.UTC(2026, 5, 1 + 7 * i)).toISOString().slice(0, 10), 'W' + i]);
   assert.equal(T.planWindow(plan, '2026-06-01', 4).rows.length, 4);
+});
+
+test('twoWeeks: Woche B = Woche A, die übrigen Einheiten ersetzen an ihrem Platz die mit dem geringsten Vorrang', () => {
+  assert.deepEqual(T.twoWeeks(['a', 'b', 'c', 'd'], 3), [['a', 'b', 'c'], ['a', 'b', 'd']]);
+  assert.deepEqual(T.twoWeeks(['a', 'b', 'c', 'd', 'e'], 3), [['a', 'b', 'c'], ['a', 'e', 'd']]);
+  assert.deepEqual(T.twoWeeks(['a', 'b', 'c'], 3), [['a', 'b', 'c'], ['a', 'b', 'c']]);
+  assert.deepEqual(T.twoWeeks(['a', 'b', 'c', 'd'], 4), [['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd']]);
+  // Feedback und schwächste Baustelle (die ersten zwei) bleiben in beiden Wochen
+  assert.deepEqual(T.twoWeeks(['f', 't', 'b', 'c', 'd', 'e'], 3, 2), [['f', 't', 'b'], ['f', 't', 'c']]);
+  // nur vorgezogene Einheiten (Baustellen) kommen in Woche B dazu, keine aus der Grundliste
+  assert.deepEqual(T.twoWeeks(['t', 'l', 'f', 'block', 'pos'], 3, 3, k => false), [['t', 'l', 'f'], ['t', 'l', 'f']]);
+  assert.deepEqual(T.twoWeeks(['t', 'x', 'y', 'base', 'bau'], 3, 1, k => k === 'bau'), [['t', 'x', 'y'], ['t', 'x', 'bau']]);
+});
+test('cycleStart: der Montag, ab dem der Vier-Wochen-Plan gilt', () => {
+  assert.equal(T.cycleStart('2026-07-06'), '2026-07-06');   // Montag: diese Woche
+  assert.equal(T.cycleStart('2026-07-08'), '2026-07-13');   // Mittwoch: nächste Woche
+  assert.equal(T.cycleStart('2026-07-12'), '2026-07-13');   // Sonntag
+  assert.equal(T.cycleStart('2026-12-28'), '2026-12-28');
+  assert.equal(T.cycleStart('2026-12-31'), '2027-01-04');
 });

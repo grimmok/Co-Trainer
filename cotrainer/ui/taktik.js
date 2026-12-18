@@ -139,17 +139,24 @@
     return v === null || v === undefined ? null : Math.max(0, Math.min(10, Math.floor(2.785 + 0.0722 * v)));
   }
 
-  // Bereiche, die weniger eingeübt sind als der Schnitt (am wenigsten zuerst); ab 80 % reicht es.
+  // „Wenig eingeübt“: Bereiche mit dem kürzesten Balken, den das Spiel zeigt (wenigste Segmente), die zugleich unter
+  // dem Schnitt liegen; am wenigsten eingeübte zuerst, höchstens drei. Ab 80 % reicht es.
+  const FAM_MAX = 3;
   function famFocus(fam) {
     const have = AREAS.filter(a => famSegments((fam || {})[a.key]) !== null);
-    const mean = have.length ? have.reduce((t, a) => t + fam[a.key], 0) / have.length : 0;
-    return have.filter(a => fam[a.key] < mean - 1e-9 && fam[a.key] < 80).sort((x, y) => fam[x.key] - fam[y.key]);
+    if (!have.length) return [];
+    const mean = have.reduce((t, a) => t + fam[a.key], 0) / have.length;
+    const low = Math.min(...have.map(a => famSegments(fam[a.key])));
+    return have.filter(a => fam[a.key] < mean - 1e-9 && fam[a.key] < 80 && famSegments(fam[a.key]) === low)
+      .sort((x, y) => fam[x.key] - fam[y.key]).slice(0, FAM_MAX);
   }
 
-  // Vorzuziehende Einheiten: erst was wenig eingeübt ist, dann die Baustellen aus den Attributen.
+  // Vorzuziehende Einheiten: die schwächste Baustelle aus den Attributen (bekommt jede Woche einen Platz), dann was
+  // wenig eingeübt ist, dann die übrigen Baustellen.
   function trainingPull(famAreas, weakAreas) {
-    const keys = famAreas.map(a => a.key);
-    return [...famAreas, ...weakAreas.filter(a => !keys.includes(a.key))];
+    const out = [];
+    for (const a of [...weakAreas.slice(0, 1), ...famAreas, ...weakAreas.slice(1)]) if (!out.some(x => x.key === a.key)) out.push(a);
+    return out;
   }
 
   // Spielt die Mannschaft hohes Pressing? Die gelesene Pressinglinie zählt, solange im Programm kein anderer Stil
@@ -221,6 +228,24 @@
     return out;
   }
 
+  /* Vier-Wochen-Plan aus zwei Wochenplänen A und B im Wechsel (A, B, A, B), damit man im Spiel nur zwei anlegen muss.
+     order: Einheiten einer Phase nach Vorrang, n: Plätze je Woche, fixed: die ersten so vielen stehen in beiden Wochen
+     (mindestens die erste). Woche B ist eine Kopie von A, in der Einheiten ohne Platz in A, die rotate erlaubt
+     (vorgezogene, z. B. weitere Baustellen), die mit dem geringsten Vorrang an derselben Stelle ersetzen; so ändert
+     man im Spiel möglichst wenige Felder. */
+  function twoWeeks(order, n, fixed = 1, rotate = () => true) {
+    const a = order.slice(0, n), b = a.slice(), extra = order.slice(n).filter(rotate), k = Math.max(1, fixed);
+    for (let i = 0; i < extra.length && n - 1 - i >= k; i++) b[n - 1 - i] = extra[i];
+    return [a, b];
+  }
+
+  // Montag, ab dem der Plan gilt: der Spieltag selbst, wenn er ein Montag ist, sonst der nächste Montag (ISO-Datum).
+  function cycleStart(today) {
+    const d = new Date(today + 'T00:00:00Z'), dow = (d.getUTCDay() + 6) % 7;
+    if (dow) d.setUTCDate(d.getUTCDate() + 7 - dow);
+    return d.toISOString().slice(0, 10);
+  }
+
   /* Gespeicherter Wochenplan (Liste [Montag ISO, Name]): die Woche, in der today liegt, und die n-1 folgenden.
      Beginnt der Plan erst später, ab seiner ersten Woche; ist er vorbei, nur seine letzte Woche.
      current: die erste angezeigte Woche ist die laufende. */
@@ -233,7 +258,7 @@
     return {start, total: plan.length, current, rows: plan.slice(start, start + n)};
   }
 
-  const api = {planWindow, AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
+  const api = {planWindow, twoWeeks, cycleStart, AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
     coachHints, tacticCoachGaps, leadHints};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TAKTIK = api;

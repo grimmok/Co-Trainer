@@ -106,6 +106,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .need .tag{font-weight:800;text-align:center;border-radius:6px;padding:4px 0;font-size:14px}
 .leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:6px}.lead{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer}.lead.on{border-color:var(--acc)}
 ul.tips{margin:6px 0 0;padding-left:18px}ul.tips li{margin-bottom:6px}
+.cycle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 10px}
+.cycle>div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 @media(max-width:1250px){.week{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){.week{grid-template-columns:1fr 1fr}}
@@ -666,25 +668,46 @@ function vTraining(){const an=analyze(),st=STYLES[S.style];
  const pressing=TAKTIK.pressingStyle(TCFG,S.style,st.family);
  const tvOOP=pressing?['Pressinglinie','Pressingintensität','Formation ohne Ball','Pressingfalle']:['Formation ohne Ball','Defensivblock','Defensive Positionierung','Pressinglinie'];
  const tw=TAKTIK.trainingWeak(areas(an),focusKeys(an),pressing),weak=tw.pull.map(a=>a.name),skipped=tw.skip.map(a=>a.name);
- const fa=TAKTIK.famFocus(TCFG.source==='Spielstand'?TCFG.fam:null),fresh=fa.map(a=>a.name),pull=TAKTIK.trainingPull(fa,tw.pull),rest=weak.filter(n=>!fresh.includes(n));
+ const fa=TAKTIK.famFocus(TCFG.source==='Spielstand'?TCFG.fam:null),fresh=fa.map(a=>a.name),pull=TAKTIK.trainingPull(fa,tw.pull);
+ const top=tw.pull.length?tw.pull[0].name:null,rest=weak.filter(n=>n!==top&&!fresh.includes(n));
  const ip=TAKTIK.sessionOrder(tvIP,pull,'ip',fb),oop=TAKTIK.sessionOrder(tvOOP,pull,'oop',fb);
- const week=[
+ /* Vier Wochen aus zwei Wochenplänen A und B (A, B, A, B). */
+ /* Feedback, schwächste Baustelle und wenig Eingeübtes in jeder Woche; B tauscht nur weitere Baustellen ein. */
+ const must=k=>fb.includes(k)||k===top||fresh.includes(k),fixedOf=o=>{let n=0;while(n<o.length&&must(o[n]))n++;return n;};
+ const pulled=k=>weak.includes(k)||must(k);
+ const [ipA,ipB]=TAKTIK.twoWeeks(ip,4,fixedOf(ip),pulled),[oopA,oopB]=TAKTIK.twoWeeks(oop,3,fixedOf(oop),pulled);
+ const mkWeek=(I,O,f)=>[
   ['Mo · Tag nach dem Spiel',['Erholung','Individuelle Entwicklung','Pause']],
-  ['Di',[lowFit?'Kondition':'Leichtes Konditionstraining',ip[0],ip[1]]],
-  ['Mi',[fe[0][0],oop[0],oop[1]]],
-  ['Do',[fe[1][0],ip[2],oop[2]]],
-  ['Fr · Spieltag –1',['Geheimtraining',ip[3]==='Chancen kreieren'?'Letztes Drittel':ip[3],'Ecken']],
+  ['Di',[lowFit?'Kondition':'Leichtes Konditionstraining',I[0],I[1]]],
+  ['Mi',[fe[0][0],O[0],O[1]]],
+  ['Do',[f,I[2],O[2]]],
+  ['Fr · Spieltag –1',['Geheimtraining',I[3]==='Chancen kreieren'?'Letztes Drittel':I[3],'Ecken']],
   ['Sa',['Spiel','Pause','Pause']],
   ['So',['Erholung','Teamgeist','Pause']]];
+ const week=mkWeek(ipA,oopA,fe[1][0]),weekB=mkWeek(ipB,oopB,fe[2][0]);
+ const diff=[];week.forEach(([d,ss],i)=>ss.forEach((k,j)=>{if(k!==weekB[i][1][j])diff.push([d.split(' ·')[0]+' E'+(j+1),k,weekB[i][1][j]]);}));
+ const c0=TAKTIK.cycleStart(DATA.meta.date),day=i=>{const d=new Date(c0+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+7*i);return d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',timeZone:'UTC'});};
+ const plans=diff.length?['A','B','A','B']:['A','A','A','A'];
  const ratings=DATA.squad.filter(p=>p.tr&&p.tr[1]).sort((a,b)=>b.tr[1]-a.tr[1]);
  const avgR=ratings.reduce((s,p)=>s+p.tr[1],0)/Math.max(1,ratings.length);
  const sess=k=>`<div class="sess ${CAT[SESS[k]||'x'][1]}">${esc(k)}${fb.includes(k)?' <span class="pill w">Feedback</span>':''}${fresh.includes(k)?' <span class="pill w">wenig eingeübt</span>':''}${weak.includes(k)?' <span class="pill b">Baustelle</span>':''}<small>${esc(SESS_INFO[k]||'')}${CAT[SESS[k]]&&CAT[SESS[k]][0]?' · '+CAT[SESS[k]][0]:''}</small></div>`;
- return`<div class="card" style="margin-bottom:18px"><h2>Empfohlene Trainingswoche für „${esc(st.name)}“</h2>
- <p class="muted" style="margin-top:-6px">Spieltag Samstag, je Tag E1–E3. Taktischer Schwerpunkt mit Ball: ${ip.slice(0,3).join(', ')} · gegen den Ball: ${oop.slice(0,3).join(', ')}.
- ${fb.length?` Taktik-Feedback aus dem Spiel („mehr Zeit in ${fb.join(' / ')} investieren“) ist vorgezogen.`:''}${fresh.length?` Noch wenig eingeübt und deshalb vorgezogen: ${fresh.join(', ')}.`:''}${rest.length?` Taktische Baustellen (${rest.join(', ')}) ${fresh.length?'folgen danach':'sind vorgezogen'}.`:''}${skipped.length?` ${skipped.length>1?'Die Pressing-Baustellen':'Die Pressing-Baustelle'} ${skipped.join(', ')} ${skipped.length>1?'sind':'ist'} nicht vorgezogen, weil „${esc(st.name)}“ nicht hoch presst.`:''}
- Fußballerische Entwicklung: <b>${fe[0][0]}</b> (Ø ${dec(fe[0][1])}) und <b>${fe[1][0]}</b> (Ø ${dec(fe[1][1])}) – die schwächsten Bereiche deiner Startelf.${lowFit?' Fitness (Grundfitness/Ausdauer) ist niedrig → „Kondition“ statt „Leichtes Konditionstraining“.':''}</p>
+ return`<div class="card" style="margin-bottom:18px"><h2>Trainingsplan für die nächsten vier Wochen – „${esc(st.name)}“</h2>
+ <div class="cycle">${plans.map((p,i)=>`<div><span class="psub">Woche ${i+1} · ab ${day(i)}</span><b>Wochenplan ${p}</b></div>`).join('')}</div>
+ <p class="muted">Spieltag Samstag, je Tag E1–E3.
+ ${fb.length?` Taktik-Feedback aus dem Spiel („mehr Zeit in ${fb.join(' / ')} investieren“) ist vorgezogen.`:''}${top?` Jede Woche dabei: die schwächste Baustelle <b>${esc(top)}</b>.`:''}${fresh.length?` Am wenigsten eingeübt und deshalb vorgezogen: ${fresh.join(', ')}.`:''}${rest.length?` Weitere Baustellen: ${rest.join(', ')}.`:''}${skipped.length?` ${skipped.length>1?'Die Pressing-Baustellen':'Die Pressing-Baustelle'} ${skipped.join(', ')} ${skipped.length>1?'sind':'ist'} nicht vorgezogen, weil „${esc(st.name)}“ nicht hoch presst.`:''}
+ Fußballerische Entwicklung: <b>${fe[0][0]}</b> (Ø ${dec(fe[0][1])}) jede Woche, ${fe[2][0]!==fe[1][0]?`im Wechsel dazu <b>${fe[1][0]}</b> (Ø ${dec(fe[1][1])}) und <b>${fe[2][0]}</b> (Ø ${dec(fe[2][1])})`:`dazu <b>${fe[1][0]}</b> (Ø ${dec(fe[1][1])})`} – nach den Attributen deiner Startelf.${lowFit?' Fitness (Grundfitness/Ausdauer) ist niedrig → „Kondition“ statt „Leichtes Konditionstraining“.':''}</p>
+ <h3 style="margin-top:14px">Wochenplan A</h3>
  <div class="week">${week.map(([d,ss])=>`<div class="day"><b>${d}</b>${ss.map((k,i)=>`<div class="psub" style="font-size:10px;margin-top:${i?4:0}px">E${i+1}</div>${sess(k)}`).join('')}</div>`).join('')}</div>
- <ul class="tips" style="margin-top:12px"><li><b>Zwei Spiele pro Woche:</b> Di = Erholung · Individuelle Entwicklung · Pause, Mi = Geheimtraining · ${esc(ip[0])} · Pause, Do = Spiel.</li>
+ <h3 style="margin-top:16px">Wochenplan B</h3>
+ ${diff.length?`<p class="muted" style="margin-top:-4px">Eine Kopie von Wochenplan A, nur ${diff.length===1?'diese Einheit':'diese '+diff.length+' Einheiten'} ändern:</p>
+ <table class="tbl" style="max-width:640px"><tbody>${diff.map(([w,a,b])=>`<tr><td class="psub" style="width:70px">${w}</td><td class="muted">${esc(a)}</td><td class="muted" style="width:20px">→</td><td><b>${esc(b)}</b></td></tr>`).join('')}</tbody></table>`
+ :'<p class="muted" style="margin-top:-4px">Nicht nötig: Wochenplan A gilt alle vier Wochen.</p>'}
+ <h3 style="margin-top:16px">So setzt du den Plan im Spiel um</h3>
+ <ol class="tips"><li>Im Training einen neuen Wochenplan anlegen, „Kaderkompass A“ nennen und die Einheiten von Wochenplan A eintragen.</li>
+ ${diff.length?`<li>Den Plan kopieren, die Kopie „Kaderkompass B“ nennen und nur die Einheiten aus der Liste oben ändern.</li>
+ <li>Die Wochen ab ${day(0)} belegen: ${plans.map((p,i)=>day(i)+' '+p).join(' · ')}.</li>`:`<li>Die vier Wochen ab ${day(0)} mit „Kaderkompass A“ belegen.</li>`}
+ <li>Nach vier Wochen speichern und hier „Neu einlesen“: Der nächste Plan richtet sich nach dem neuen Stand.</li></ol>
+ <ul class="tips" style="margin-top:12px"><li><b>Zwei Spiele pro Woche:</b> Di = Erholung · Individuelle Entwicklung · Pause, Mi = Geheimtraining · ${esc(ipA[0])} · Pause, Do = Spiel.</li>
  <li><b>Vor schweren Gegnern:</b> Fr E2 auf „Defensivblock“ oder „Defensive Positionierung“ wechseln.</li>
  <li><b>Intensität:</b> ${lowFit?'Normal – Fitness ist knapp, bei Gegenpressing steigt die Ermüdung.':'Normal bis hoch – die Fitness der Startelf trägt das Pressing.'}</li></ul></div>
  <div class="grid2"><div class="card"><h2>Trainingsbewertungen</h2>${ratings.length?`<table class="tbl"><thead><tr><th>Spieler</th><th class="num">Vorher</th><th class="num">Aktuell</th><th></th></tr></thead><tbody>
