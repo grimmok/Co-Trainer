@@ -9,9 +9,9 @@ Kaderkompass ist ein Fanprojekt und steht in keiner Verbindung zu Sports Interac
 ## Was Kaderkompass macht
 
 - **Kaderanalyse:** deine beste Startelf für die eigene Taktik, Stärken und Lücken je Position, Finanzen auf einen Blick.
-- **Transfervorschläge:** Spieler, die deine schwächsten Positionen verbessern, mit geschätzter Wechselchance und Marktwert, gefiltert nach deinem Scoutinggebiet. Mit der Suche findest du Spieler nach Name, Verein, Liga oder Nation.
+- **Transfervorschläge:** Spieler, die deine schwächsten Positionen verbessern, mit geschätzter Wechselchance und Marktwert. Berücksichtigt werden alle Spieler deines Scoutinggebiets. Mit der Suche findest du Spieler nach Name, Verein, Liga oder Nation.
 - **Taktik:** zeigt die Schwachstellen deiner Taktik in den acht Trainingsbereichen, wer sie verursacht und was hilft (andere Rolle, Training, Transfer), dazu deine Trainerbewertungen und welche Spielstile zu deinem Kader passen.
-- **Training:** ein Plan für die nächsten vier Wochen mit den echten FM27-Einheiten, abgestimmt auf Spielstil, Baustellen und das, was deine Startelf noch wenig eingeübt hat. Er besteht aus nur zwei Wochenplänen im Wechsel, damit er sich im Spiel schnell anlegen lässt. Dazu die Trainingsbewertungen deiner Spieler.
+- **Training:** ein Plan für die nächsten vier Wochen mit den echten FM27-Einheiten, abgestimmt auf Spielstil, Baustellen und das, was deine Startelf noch wenig eingeübt hat. Zwei Wochenpläne im Wechsel, dazu ein dritter für Wochen mit Spiel am Mittwoch. Ein Knopf legt die Pläne als „Kaderkompass A/B/C“ im Spiel ab; dort wählst du sie unter „Eigene Pläne“. Dazu die Trainingsbewertungen deiner Spieler.
 - **Kaderliste:** alle Spieler deiner ersten Mannschaft mit Positionen, Vertrag und Gehalt.
 
 Die Transfervorschläge haben drei Informationsstufen: **Aus**, **Scoutbericht** und **Werte**. Voreingestellt ist „Aus“. Dann zeigt Kaderkompass über fremde Spieler nur, was du im Spiel auch ohne Scouting siehst, denn genaue Werte ungescouteter Spieler machen das Spiel leichter. Höhere Stufen schaltest du bewusst ein, mit Hinweis vorher.
@@ -25,7 +25,7 @@ Aktuelle und potenzielle Fähigkeit als Zahl sowie versteckte Attribute zeigt Ka
 3. Kaderkompass führt dich in drei Schritten zum Ergebnis:
    - **Spielstand-Ordner** wählen (vorgeschlagen wird `Dokumente\Sports Interactive\Football Manager …\games`),
    - den neuesten **Spielstand** bestätigen oder einen anderen wählen,
-   - die **Analyse** wählen (ein Bereich oder alles).
+   - den **Bereich** wählen, mit dem das Ergebnis öffnet. Die anderen erreichst du danach über die Reiter oben.
 
 Das Einlesen dauert je nach Spielstand rund eine Minute.
 
@@ -37,6 +37,7 @@ Das Einlesen dauert je nach Spielstand rund eine Minute.
 ## Sicherheit und Daten
 
 - Kaderkompass **liest Spielstände nur** und schreibt nie hinein.
+- Nur auf Knopfdruck schreibt es die eigenen Trainingspläne „Kaderkompass A/B/C.fmf“ in den Ordner `schedules` des Spiels. Andere Dateien dort fasst es nicht an.
 - Kaderkompass nutzt **keine Internetverbindung**: kein Upload, keine Telemetrie, keine Updates im Hintergrund.
 - Einstellungen (Spielstand-Ordner, Spielordner, hell/dunkel, Informationsstufe) liegen in `%APPDATA%\Kaderkompass\settings.json`.
 - Zum Entfernen `Kaderkompass.exe` und den Ordner `%APPDATA%\Kaderkompass` löschen (von älteren Versionen auch `Co-Trainer.exe` und `%APPDATA%\Co-Trainer`).
@@ -46,7 +47,6 @@ Das Einlesen dauert je nach Spielstand rund eine Minute.
 
 - Nur Windows, nur Deutsch, nur Football Manager 27.
 - Noch nicht alle Rollen sind bekannt. Unbekannte Rollen erscheinen mit „?“ und einer Standardrolle; du kannst die Rolle in der Kaderanalyse selbst wählen.
-- Bei der eingeübten Taktik fehlen manchmal Werte, weil sich im Spielstand noch nicht jeder Bereich sicher zuordnen lässt.
 - Kaderkompass braucht einen Verein: Bei Managern ohne Verein und bei reinen Nationaltrainer-Karrieren gibt es keinen Kader, und Kaderkompass sagt das. Bei mehreren menschlichen Managern zeigt es den Verein des ersten.
 - Wechselchance und Marktwert sind eigene Schätzungen, keine Werte aus dem Spiel.
 
