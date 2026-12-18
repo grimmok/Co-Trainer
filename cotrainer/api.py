@@ -9,7 +9,7 @@ import os
 import threading
 from dataclasses import asdict
 
-from . import __version__, about, extract, guard, plans, saves, settings
+from . import __version__, about, extract, guard, packing, plans, saves, settings
 
 
 def _lang_db_in(game_dir):
@@ -157,6 +157,8 @@ class Api:
             lang_db = self._lang_db()
             data = extract.analyse(path, cfg={'lang_db': lang_db} if lang_db else {}, progress=progress)
             guard.assert_public(data)
+            if isinstance(data.get('pool'), list):              # erst nach der Prüfung packen (kompakte Übergabe)
+                data = dict(data, pool=packing.pack_pool(data['pool']))
         except extract.SaveReadError as e:
             self._call('onError', str(e))
         except guard.HiddenValueError:

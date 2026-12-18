@@ -48,3 +48,18 @@ test('Spoilerschutz: bei „Aus“ nur sichtbare Spieler, außerhalb des Scoutin
   assert.deepEqual(ids('soren', {allowOut: false}), []);
   assert.deepEqual(ids('soren', {allowOut: true}), [5]);
 });
+test('unpackPool: gepackten Pool auspacken, ein schon ausgepackter bleibt, wie er ist', () => {
+  const pk = {fmt: 1, keys: ['id', 'club', 'pos', 'a', 'out'], akeys: ['Pas', 'Tck'], opt: ['out'], table: ['club'],
+    codes: ['pos', 'a'], strs: ['NK Osijek'], rows: [[7, 0, 'AT', 'LC', null], [8, null, [0, 21], {Pas: 25}, true]]};
+  assert.deepEqual(Q.unpackPool(pk), [
+    {id: 7, club: 'NK Osijek', pos: [1, 20], a: {Pas: 12, Tck: 3}},
+    {id: 8, club: null, pos: [0, 21], a: {Pas: 25}, out: true}]);
+  const plain = [{id: 1}];
+  assert.equal(Q.unpackPool(plain), plain);
+});
+test('ein Spieler, der genau so heißt wie gesucht, steht ganz oben', () => {
+  const R = [{id: 1, n: 'Adrián Riquelme', vis: true}, {id: 2, n: 'Antonio Riquelme', vis: true},
+    {id: 3, n: 'Riquelme', club: 'CR Vasco da Gama', vis: true}, {id: 4, n: 'Juan Román', club: 'Riquelme FC', vis: true}];
+  assert.deepEqual(Q.searchPool(R, 'riquelme').map(p => p.id), [3, 1, 2, 4]);
+  assert.deepEqual(Q.searchPool(R, 'RIQUELME ').map(p => p.id), [3, 1, 2, 4]);
+});

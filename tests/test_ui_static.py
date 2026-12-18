@@ -206,3 +206,15 @@ def test_training_plans_can_be_sent_to_the_game():
 def test_guide_says_the_game_moves_a_plan_to_the_match_day():
     # im Spiel bestätigt (HANDOFF Punkt 36): eine Woche mit nur einem Spiel am Freitag beginnt mit dem Dienstag des Plans
     assert 'verschiebt das Spiel den Plan selbst' in HTML
+
+
+def test_interface_unpacks_the_pool_before_use():
+    assert 'data.pool=SUCHE.unpackPool(data.pool)' in HTML
+    assert 'als mögliche Transferziele ausgewählt' not in HTML          # die Suche umfasst jetzt das ganze Scoutinggebiet
+
+
+def test_suggestions_hide_much_stronger_players_unless_switched_on():
+    # ohne Vorauswahl kamen sonst ältere Spieler großer Vereine nach oben (Osijek: Clasie, Veltman, de Jong)
+    assert 'auch deutlich stärkere Spieler' in HTML
+    assert "if(!S.f.strong&&p.rel==='deutlich stärker')continue;" in HTML
+    assert 'maxRel' not in HTML                         # alter, nie benutzter Filter

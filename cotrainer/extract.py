@@ -1057,8 +1057,8 @@ def in_scout_area(pl, ctx):
 
 SCOUT_NOTE_MISSING = 'Scoutinggebiet nicht gefunden – Vorschläge aus allen Ländern.'
 SCOUT_NOTE_NO_FMS = 'Ohne fmsave kann das Scoutinggebiet nicht angewendet werden – Vorschläge aus allen Ländern.'
-VIS_POOL, QUALITY_POOL = 4000, 4000
-# Schalter „Auch außerhalb meines Scoutinggebiets suchen“ (Spec 7.2): kleinere, als „out“ markierte Auswahl
+# Im Scoutinggebiet kommen alle Spieler in den Pool (die Filter der Oberfläche grenzen ein, die Suche findet jeden).
+# Schalter „Auch außerhalb meines Scoutinggebiets suchen“ (Spec 7.2): eine als „out“ markierte Auswahl
 OUT_VIS_POOL, OUT_QUALITY_POOL = 2000, 2000
 
 
@@ -1126,7 +1126,7 @@ def willingness_score(diff, free, years_left, age):
 
 
 def select_pool(area, will, con, rep, quality_ok, quality_key, relevance=None, my_rep=None, vis_ok=None,
-                vis_n=VIS_POOL, quality_n=QUALITY_POOL):
+                vis_n=OUT_VIS_POOL, quality_n=OUT_QUALITY_POOL):
     """Pool aus zwei Auswahlen → [(Spieler, vis)]. Zuerst „vis“, nur nach sichtbaren Merkmalen (kein CA/PA, keine
     Attribute), nur Spieler mit vis_ok: Nähe (relevance, 0 zuerst), Wechselchance in Zehnerstufen absteigend,
     Abstand der Vereinsreputation (rep: Vereins-ID → Reputation) zur eigenen (my_rep) aufsteigend, unbekannt zuletzt,
@@ -1386,7 +1386,7 @@ def _analyse(save, frames, names, cfg, progress):
     from_fms = fd is not None
     squad = [out_player(pl, True) for pl in players.values() if in_squad(pl, my_id, from_fms)]
     require_squad(squad, os.path.basename(save))
-    # Pool: Spieler im Scoutinggebiet, in zwei Auswahlen; dazu eine kleinere Auswahl außerhalb (Schalter, „out“)
+    # Pool: alle Spieler im Scoutinggebiet; dazu eine Auswahl außerhalb (Schalter, „out“)
     area, outside = [], []
     for pl in players.values():
         if in_pool_scope(pl, my_id, from_fms) and 16 <= age_of(pl['dob']) <= 35:
@@ -1402,13 +1402,14 @@ def _analyse(save, frames, names, cfg, progress):
         return -(will[pl['id']] * (pl['ca'] - lo + 10))
     club_rep = {cid: c.get('rep') for cid, c in club_map.items()} if fd is not None else {}
 
+    def visible(pl):                                    # im Spiel ohne Scouting sichtbar: nicht vereinslos unter 18
+        return pl['club'] != 0 or age_of(pl['dob']) >= 18
+
     def choose(group, vis_n, quality_n):
         return select_pool(group, will, con, club_rep, quality_ok, quality_key,
                            relevance=lambda pl: pool_relevance(pl, club_map, my_nat, near_lids, league_of),
-                           my_rep=club_rep.get(my_id),
-                           vis_ok=lambda pl: pl['club'] != 0 or age_of(pl['dob']) >= 18,
-                           vis_n=vis_n, quality_n=quality_n)
-    chosen = choose(area, VIS_POOL, QUALITY_POOL)
+                           my_rep=club_rep.get(my_id), vis_ok=visible, vis_n=vis_n, quality_n=quality_n)
+    chosen = [(pl, visible(pl)) for pl in area]         # ganzes Scoutinggebiet, ohne Vorauswahl
     chosen_out = choose(outside, OUT_VIS_POOL, OUT_QUALITY_POOL) if outside else []
     pool = []
     for (pl, vis), out in [(c, False) for c in chosen] + [(c, True) for c in chosen_out]:

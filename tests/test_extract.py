@@ -448,8 +448,8 @@ def test_ravenna_scout_area(ravenna_data):
     assert pool and all(p['nat'] != '–' for p in pool[:200])
     inside = [p for p in pool if not p.get('out')]
     out = [p for p in pool if p.get('out')]
-    assert any(p['vis'] for p in inside) and sum(p['vis'] for p in inside) <= X.VIS_POOL
-    assert len(inside) <= X.VIS_POOL + X.QUALITY_POOL
+    # im Scoutinggebiet alle Spieler, keine Vorauswahl; sichtbar ohne Scouting sind alle außer Vereinslosen unter 18
+    assert all(p['vis'] == bool(p['club'] or p['age'] >= 18) for p in inside)
     assert all(isinstance(p['weaker_league'], bool) and isinstance(p['near_league'], bool) for p in pool)
     # Schalter „Auch außerhalb meines Scoutinggebiets suchen“: eigene, markierte Auswahl außerhalb von Italien
     assert m['scout_outside'] is True and out and len(out) <= X.OUT_VIS_POOL + X.OUT_QUALITY_POOL
@@ -916,3 +916,13 @@ def test_osijek_27_instructions_match_screenshot(osijek_27_2_data):
     t = osijek_27_2_data['tactic']
     want = STYLE_BITS['Osijek (individuell)']
     assert (t['mentality'], t['instructions_ip'], t['instructions_oop']) == (MENTALITY[want[0]], want[2], want[3])
+
+
+@pytest.mark.save
+def test_osijek_pool_holds_every_player_of_the_scouting_area(osijek_27_2_data):
+    # Scoutliste im Spiel (Screenshot Transfervorschläge 18.12.): Riquelme und sieben weitere fehlten in der Vorauswahl
+    pool = osijek_27_2_data['pool']
+    assert osijek_27_2_data['meta']['scout_area_name'] == 'Weltweit' and len(pool) > 100_000
+    assert any(p['n'] == 'Riquelme' and p['club'] == 'CR Vasco da Gama' for p in pool)
+    names = {p['n'] for p in pool}
+    assert {'Rowan Human', 'Henrik Nerguti', 'Ergis Arifi', 'Iarley Brito', 'Rrok Toma', 'Amadou Traoré', 'Ildi Gruda'} <= names

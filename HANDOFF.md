@@ -33,8 +33,9 @@ Die Seite soll:
 | `cotrainer/app.py`, `cotrainer/__main__.py` | Fenster (pywebview, Edge WebView2). Start: `python -m cotrainer`. |
 | `cotrainer/ui/index.html` | Oberfläche (Vanilla JS): geführter Start in drei Schritten, Ergebnis mit ein-/ausblendbaren Bereichen, hell/dunkel. |
 | `cotrainer/plans.py` | Wochenpläne als FM27-Plandateien (`.fmf`) für den Ordner `schedules` (Export-Knopf auf der Trainingsseite, Punkt 36). AES-128-CTR in reinem Python, zstd über `zstandard`. |
+| `cotrainer/packing.py` | Packt den Transferpool für die Übergabe an die Oberfläche (`pack_pool`, nach `guard.assert_public`); ausgepackt wird mit `SUCHE.unpackPool` in `suche.js` (Punkt 37). |
 | `cotrainer/familiarity.py` | Eingeübte Taktik (im Spiel „Taktische Effektivität“) aus Mannschaftssatz und Spielerdatensätzen. |
-| `tests/` | 242 Tests (pytest); 28 davon brauchen echte Spielstände (Marke `save`). |
+| `tests/` | 249 Tests (pytest); 29 davon brauchen echte Spielstände (Marke `save`). |
 | `build.ps1` | Führt die Tests aus und baut `dist\Co-Trainer.exe` (PyInstaller, eine Datei). |
 | `pyproject.toml` | Paketdaten und Abhängigkeiten (`zstandard`, `pywebview`; Entwicklung: `pytest`, `pyinstaller`). Python ≥ 3.12 in `.venv`. |
 | `config.json` | Nur noch Entwicklerhilfe für Kontrollläufe in der Konsole (Trainerprofil und Taktik pro Verein aus Screenshots). Das Programm benutzt sie nicht. |
@@ -280,6 +281,14 @@ Nutzerdaten:
     - **Im Spiel bestätigt (Screenshot `Pictures\fm tool\Training\20261218193252_1.jpg`, 18.12.):** Die vom Programm geschriebenen Dateien (Ersteller „Kaderkompass“) lädt das Spiel. Wochen 13.7. und 20.7. mit „Kaderkompass C“ stehen genau wie geplant (Di Geheimtraining · Passstil · Formation ohne Ball, Do Erholung · Pause · Spielaufbau, Fr Pressinglinie · Formation mit Ball · Ecken); Auswärtsspiele bekommen statt Pause „Reisen“.
     - **Das Spiel richtet einen Plan am Spieltag aus:** Woche 27.7. mit „Kaderkompass B“ und nur einem Spiel am Freitag (auswärts) beginnt mit dem Dienstag des Plans; der ganze Plan ist um einen Tag verschoben, damit „Spiel“ auf den Freitag fällt (Mo = Di-Plan … Fr = Sa-Plan, Sa = So-Plan, So = Mo-Plan). Wochen mit nur einem Spiel an einem anderen Tag brauchen also keinen eigenen Plan.
     - **Offen:** Ob das Spiel einen erneut geschriebenen Plan gleichen Namens mit geändertem Inhalt übernimmt (A und B hatten beim Test denselben Inhalt wie die Testdateien).
+37. **Transfervorschläge: alle Spieler des Scoutinggebiets statt Vorauswahl (18.12., Zweig `transfer-suche`).**
+    - **Anlass:** Die Scouts im Spiel empfahlen Riquelme (CR Vasco da Gama); die Suche fand ihn nicht (Screenshots `Pictures\fm tool\Transfervorschläge\*_1.jpg` und `Screenshot Kaderkompass.png`). Ursache: Von 139.999 Spielern im Gebiet „Weltweit“ kamen nur 7.785 in den Pool (4.000 `vis` + 4.000 Qualitätsauswahl); 8 der 14 Spieler der Scoutliste fehlten.
+    - **Jetzt:** Im Gebiet kommen alle Spieler in den Pool (`extract._analyse`, `vis` = nicht vereinslos unter 18). Außerhalb bleibt die Auswahl `select_pool` (`OUT_VIS_POOL`/`OUT_QUALITY_POOL`); `VIS_POOL`/`QUALITY_POOL` sind entfallen.
+    - **Übergabe gepackt** (`cotrainer/packing.py`, `SUCHE.unpackPool`): Feldnamen einmal, wiederkehrende Texte als Nummer, Positionen und Attribute (0–20) als Zeichenkette. Gemessen (Übergabe per `evaluate_js` + Auspacken): Osijek Weltweit 139.999 Spieler, 134 → 25 MB, 14 s → 1,9 s; Ravenna europa (Kontinent) 79.149, 15 MB, 1,0 s; Ravenna (Eigenes Land) 10.673, 2 MB, 0,1 s. Vorschlagsliste im Browser unter 1 s. `dev-data.json` aus `--dump` bleibt ungepackt (bei Osijek dann rund 130 MB); `CT.onResult` nimmt beide Formen.
+    - **„Deutlich stärker“ ausgeblendet:** Ohne die Vorauswahl standen auf „Scoutbericht“ ältere Spieler großer Vereine oben (Clasie, Veltman, de Jong, Cairney). Standard jetzt: ausgeblendet, Schalter „auch deutlich stärkere Spieler“ (`S.f.strong`; der nie benutzte `maxRel` ist entfernt). Mit den Filtern des Nutzers (30 Jahre, 25 %) stehen oben „ähnlich“/„stärker“ eingeordnete Spieler mittlerer Vereine, Ibrahima Diallo aus der Scoutliste ist unter den ersten 80.
+    - **Suche:** Ein Spieler, dessen Name genau dem Suchwort entspricht, steht zuerst („riquelme“ → Riquelme, CR Vasco da Gama).
+    - Ganze Suite 249 Tests grün (neu: `tests/test_packing.py`, Osijek-Test „alle Spieler im Gebiet“), 53 JS-Tests.
+    - **Offen:** Mit dem Nutzer prüfen, ob die Vorschläge jetzt passen; die Scoutliste des Spiels (34 empfohlene Spieler) ist eine Auswahl der Scouts und muss nicht deckungsgleich sein.
 
 ## Erkenntnisse zum Spielstand-Format
 
@@ -492,6 +501,7 @@ Grundlage: `Trainertest 2.fm` (unverändert) gegen `Trainertest 2 traainer.fm` (
   - Unbekannte Vereine gelten als neutral.
   - **Keine Persönlichkeit** (Ehrgeiz, Loyalität) und keine Spielerqualität: beides sieht man im Spiel ohne Scouting nicht (Entscheidung des Nutzers, 15.11.).
 - **Stufe „Aus“, Sortierung „Empfehlung“, gemischt über die Ligen** (Entscheidung des Nutzers, 15.11.): `mixLeagues` in `index.html`; jeder weitere Spieler derselben Liga (Staffeln zusammengefasst, vereinslos und „ohne Liga“ je eine Gruppe) zählt `MIX_PEN` = 4 Punkte weniger. Ravenna, erste 80: Serie C 23, Serie BKT 19, ohne Liga 19, vereinslos 19 (vorher 80 × Serie C). Die anderen Sortierungen mischen nicht.
+- **Pool = alle Spieler im Scoutinggebiet** (Entscheidung des Nutzers, 18.12., Punkt 37): keine Vorauswahl mehr, die Filter der Oberfläche grenzen ein, die Suche findet jeden. Auf „Scoutbericht“ und „Werte“ blenden die Vorschläge „deutlich stärker“ eingeordnete Spieler aus, außer mit dem Schalter „auch deutlich stärkere Spieler“.
 - **Schalter „Auch außerhalb meines Scoutinggebiets suchen“** (15.11., Spec 7.2): Python liefert zusätzlich eine kleinere Auswahl außerhalb des Gebiets (`OUT_VIS_POOL` 2000 ohne CA/PA, `OUT_QUALITY_POOL` 2000), markiert mit `out: true`, und `meta.scout_outside`. Die Oberfläche zeigt sie nur bei eingeschaltetem Schalter (`S.f.outside`, im `localStorage`), mit Markierung „außerhalb“. Einschalten zeigt denselben Hinweis wie die Stufen; „Nicht mehr fragen“ gilt für beide. Kein Schalter bei „Weltweit“ oder ohne erkanntes Gebiet. Ravenna: 73.021 Spieler außerhalb, 3.720 im Pool; `dev-data.json` wächst dadurch von 3,8 auf 6,8 MB.
 - **Stufe „Scoutbericht“** zeigt keine Zahlen „Fit“ und „+ zur Startelf“; die gibt es nur in „Werte“ (Entscheidung des Nutzers, 15.11.).
 - **Marktwert** ist eine eigene Schätzung: `2200·e^((CA−50)/12,5)` mit Faktoren für Alter, Vertrag und Liga. Es ist kein Spielwert.

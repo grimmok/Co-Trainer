@@ -288,7 +288,7 @@ function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch(
  const tStyle=DATA&&DATA.tactic&&DATA.tactic.style;
  if(tStyle&&DATA.tactic.source==='Spielstand'&&s.styleSeen!==tStyle){s.style=tStyle;s.styleSeen=tStyle;}
  s.style=s.style||tStyle||'vertical_tikitaka';
- s.ipw=s.ipw??60;s.f=s.f||{pos:'',age:35,will:25,budget:true,wage:true,maxRel:'',sort:'gain'};s.star=s.star||[];
+ s.ipw=s.ipw??60;s.f=s.f||{pos:'',age:35,will:25,budget:true,wage:true,strong:false,sort:'gain'};s.star=s.star||[];
  s.lead=TAKTIK.cleanLead(s.lead);s.visible=Array.isArray(s.visible)?s.visible.filter(k=>SECTIONS.some(x=>x[0]===k)):SECTIONS.map(x=>x[0]);return s;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(LAST_VISIBLE,JSON.stringify(S.visible));}catch(e){}}
 
@@ -462,7 +462,8 @@ function vTransfer(){const sl=slots(),aus=W.info==='aus',m=DATA.meta,sk=sortKey(
  <label class="f">Max. Alter<input type="number" value="${S.f.age}" style="width:80px" onchange="S.f.age=+this.value;save();renderSug()"></label>
  <label class="f">Min. Wechselchance %<input type="number" value="${S.f.will}" style="width:90px" onchange="S.f.will=+this.value;save();renderSug()"></label>
  <label class="f">Sortierung<select onchange="S.f.sort=this.value;save();renderSug()">${(aus?SORTS.aus:SORTS.full).map(([k,l])=>`<option value="${k}" ${sk===k?'selected':''}>${l}</option>`).join('')}</select></label>
- ${aus?'':`<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${S.f.budget?'checked':''} onchange="S.f.budget=this.checked;save();renderSug()"> im Transferbudget</label>`}
+ ${aus?'':`<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${S.f.budget?'checked':''} onchange="S.f.budget=this.checked;save();renderSug()"> im Transferbudget</label>
+ <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${S.f.strong?'checked':''} onchange="S.f.strong=this.checked;save();renderSug()"> auch deutlich stärkere Spieler</label>`}
  ${weakSlots().size?`<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${S.f.weak?'checked':''} onchange="S.f.weak=this.checked;save();renderSug()"> Nur Positionen mit Taktik-Baustellen</label>`:''}
  <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${S.f.free?'checked':''} onchange="S.f.free=this.checked;save();renderSug()"> nur ablösefrei/ auslaufend</label>
  ${m.scout_outside?`<label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="fout" ${outOn?'checked':''} onchange="setOutside(this)"> Auch außerhalb meines Scoutinggebiets suchen</label>`:''}</div>
@@ -490,7 +491,7 @@ const searchQ=()=>(W.q||'').trim();
 const searchHits=()=>SUCHE.searchPool(DATA.pool,searchQ(),{visibleOnly:W.info==='aus',allowOut:!!(S.f.outside&&DATA.meta.scout_outside)});
 let SEARCH_T=0;
 function searchInput(v){W.q=v;document.querySelector('.filters')?.classList.toggle('searching',!!searchQ());clearTimeout(SEARCH_T);SEARCH_T=setTimeout(renderSug,150);}
-const SEARCH_SCOPE='Gesucht wird unter den Spielern, die Kaderkompass beim Einlesen als mögliche Transferziele ausgewählt hat (16 bis 35 Jahre, nicht aus deinem Verein, aus deinem Scoutinggebiet). Position, Alter, Wechselchance und die übrigen Filter gelten bei der Suche nicht.';
+const SEARCH_SCOPE='Gesucht wird unter allen Spielern aus deinem Scoutinggebiet (16 bis 35 Jahre, nicht aus deinem Verein). Position, Alter, Wechselchance und die übrigen Filter gelten bei der Suche nicht.';
 const searchNone=()=>`<div class="muted" style="padding:30px;text-align:center">Kein Spieler gefunden für „${esc(searchQ())}“.<br>${SEARCH_SCOPE}</div>`;
 const searchNote=n=>`${n} Treffer für „${esc(searchQ())}“${n>80?', angezeigt werden die ersten 80':''}. Spieler, deren Name passt, stehen oben. ${SEARCH_SCOPE}`;
 function renderSugAus(el,an){const sl=an.sl,ws=weakSlots(an),q=searchQ();
@@ -529,7 +530,7 @@ function renderSugNow(){const el=document.getElementById('sug');if(!el)return;co
    const sc=slotScore(p,s),gain=sc-(an.assign[i]?an.assign[i].sc:0);if(!best||fits>best.fits||(fits===best.fits&&sc>best.sc))best={i,sc,gain,fits};}
   rows.push({p,i:best.i,sc:best.sc,gain:best.gain});}
  else for(const p of DATA.pool){if(!showOut(p))continue;if(p.age>S.f.age||(p.will??0)<S.f.will)continue;if(S.f.budget&&p.val>bud)continue;
-  if(S.f.free&&!freeOrEnding(p))continue;
+  if(S.f.free&&!freeOrEnding(p))continue;if(!S.f.strong&&p.rel==='deutlich stärker')continue;
   let best=null;for(const i of idx){const s=sl[i];if(posRating(p,s.pos)<12&&!(RELATED[s.pos]||[]).some(x=>posRating(p,x)>=15))continue;
    const sc=slotScore(p,s);const cur=an.assign[i]?an.assign[i].sc:0;const gain=sc-cur;if(!best||gain>best.gain)best={i,sc,gain};}
   if(best&&best.gain>0)rows.push({p,...best});}
@@ -776,7 +777,7 @@ function reread(){runAnalyse(true,W.cur);}
 const CT={
  onProgress(i,n,text){W.prog=[i,n,text];if(W.view==='load')drawWizard();},
  onResult(data){W.busy=false;
-  try{start(data,W.keep?null:W.pick);W.cur=W.run;}
+  try{if(data&&data.pool)data.pool=SUCHE.unpackPool(data.pool);start(data,W.keep?null:W.pick);W.cur=W.run;}
   catch(e){console.error(e);W.error='Das Ergebnis konnte nicht angezeigt werden ('+(e&&e.name||'Fehler')+').';show('load');}},
  onError(text){W.busy=false;W.error=text;show('load');}
 };

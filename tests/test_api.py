@@ -182,3 +182,11 @@ def test_export_plans_reports_problems(api, tmp_path, monkeypatch):
     monkeypatch.setattr(api_mod.plans, 'schedules_dir', lambda saves_dir: None)
     r = api.export_plans([{'name': 'Kaderkompass A', 'days': WEEK}])
     assert r['ok'] is False and 'schedules' in r['error']
+
+
+def test_result_sends_the_pool_packed(api, monkeypatch):
+    pool = [{"id": 1, "n": "Riquelme", "a": {"Pas": 12}, "pos": [1, 20], "club": "CR Vasco da Gama"}]
+    monkeypatch.setattr(extract, "analyse", lambda p, cfg=None, progress=None: {"meta": {}, "squad": [], "pool": pool})
+    api.analyse("x.fm"); api.join()
+    sent = json.loads(api._window.calls[-1][len("CT.onResult("):-1])
+    assert sent["pool"]["rows"] and sent["pool"]["strs"] == ["CR Vasco da Gama"]
