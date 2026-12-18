@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cotrainer"
-version = "1.0.2"
+version = "1.1.0"
 description = "Kaderkompass: liest einen Football-Manager-27-Spielstand und analysiert Kader, Taktik, Transfers und Training."
 readme = "README.md"
 license = "MIT"
