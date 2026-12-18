@@ -167,6 +167,26 @@
     return family === 'pressing' || styleKey === 'vertical_tikitaka';
   }
 
+  // Grundlisten der Taktikplätze je Stil. Nur die acht Einheiten aus „Taktisches Verständnis“ steigern im Spiel die
+  // Vertrautheit; Spielvorbereitung (Ballvortrag, Defensivblock …) wirkt nur aufs nächste Spiel und gehört nicht hierher.
+  // Chancen kreieren übt u. a. das offensive Umschalten, Passstil Tempo und Direktheit (Konter); Pressinglinie auch die
+  // Abwehrlinie, Pressingintensität auch das defensive Umschalten (deshalb auch ohne hohes Pressing).
+  function tacticSessions(family, pressing) {
+    const ip = family === 'possession' ? ['Passstil', 'Spielaufbau', 'Formation mit Ball', 'Chancen kreieren']
+      : family === 'counter' ? ['Chancen kreieren', 'Passstil', 'Formation mit Ball', 'Spielaufbau']
+      : ['Formation mit Ball', 'Chancen kreieren', 'Passstil', 'Spielaufbau'];
+    const oop = pressing ? ['Pressinglinie', 'Pressingintensität', 'Formation ohne Ball', 'Pressingfalle']
+      : ['Formation ohne Ball', 'Pressinglinie', 'Pressingintensität', 'Pressingfalle'];
+    return {ip, oop};
+  }
+
+  // Attribut-Schwerpunkte der Mannschaftseinheiten (Fußballerische Entwicklung), die das Spiel für alle Feldspieler nennt.
+  const FE_GROUPS = {
+    'Ballbesitzarbeit': ['Pas', 'Fir', 'Vis'],
+    'Angriffsspiel mit Ball': ['Fin', 'OtB', 'Fla'],
+    'Defensivarbeit mit Ball': ['Tck', 'Mar', 'Pos'],
+  };
+
   // Einheiten einer Phase: Taktik-Feedback zuerst, dann Baustellen (schwächste zuerst), dann die Grundliste.
   function sessionOrder(base, pull, phase, feedback) {
     const fb = feedback || [], weak = (pull || []).map(a => a.name);
@@ -259,7 +279,7 @@
   }
 
   const api = {planWindow, twoWeeks, cycleStart, AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
-    coachHints, tacticCoachGaps, leadHints};
+    tacticSessions, FE_GROUPS, coachHints, tacticCoachGaps, leadHints};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TAKTIK = api;
 })(this);

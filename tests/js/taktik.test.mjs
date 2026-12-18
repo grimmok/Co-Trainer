@@ -325,3 +325,30 @@ test('cycleStart: der Montag, ab dem der Vier-Wochen-Plan gilt', () => {
   assert.equal(T.cycleStart('2026-12-28'), '2026-12-28');
   assert.equal(T.cycleStart('2026-12-31'), '2027-01-04');
 });
+
+/* Nur die acht Einheiten aus „Taktisches Verständnis“ steigern im Spiel die Vertrautheit (Screenshots 18.12.2026);
+   Spielvorbereitung (Ballvortrag, Defensivblock …) wirkt nur aufs nächste Spiel. */
+test('tacticSessions: Taktikplätze nur mit Einheiten aus „Taktisches Verständnis“', () => {
+  const tv = T.AREAS.map(a => a.name);
+  for (const fam of ['possession', 'counter', 'pressing', 'wide', 'direct', 'standard'])
+    for (const pressing of [true, false]) {
+      const s = T.tacticSessions(fam, pressing);
+      for (const ph of ['ip', 'oop']) {
+        assert.equal(s[ph].length, 4, fam + ph);
+        assert.equal(new Set(s[ph]).size, 4, fam + ph);
+        for (const k of s[ph]) assert.ok(tv.includes(k), fam + ' ' + k);
+        for (const k of s[ph]) assert.equal(T.AREAS.find(a => a.name === k).phase, ph, k);
+      }
+    }
+  assert.ok(T.tacticSessions('counter', false).ip.includes('Passstil'));
+  assert.deepEqual(T.tacticSessions('possession', false).ip, ['Passstil', 'Spielaufbau', 'Formation mit Ball', 'Chancen kreieren']);
+  assert.deepEqual(T.tacticSessions('possession', true).oop, ['Pressinglinie', 'Pressingintensität', 'Formation ohne Ball', 'Pressingfalle']);
+  assert.equal(T.tacticSessions('counter', false).oop[0], 'Formation ohne Ball');
+});
+test('FE_GROUPS: Attribut-Schwerpunkte der Mannschaftseinheiten wie im Spiel (für alle Feldspieler)', () => {
+  assert.deepEqual(T.FE_GROUPS, {
+    'Ballbesitzarbeit': ['Pas', 'Fir', 'Vis'],
+    'Angriffsspiel mit Ball': ['Fin', 'OtB', 'Fla'],
+    'Defensivarbeit mit Ball': ['Tck', 'Mar', 'Pos'],
+  });
+});

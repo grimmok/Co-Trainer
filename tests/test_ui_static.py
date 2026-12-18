@@ -160,3 +160,28 @@ def test_training_guide_warns_against_delegating_to_the_assistant():
 def test_saved_plans_show_eight_weeks_from_the_current_one():
     assert 'const PLAN_WEEKS=8;' in HTML
     assert 'TAKTIK.planWindow(w,DATA.meta.date,PLAN_WEEKS)' in HTML
+
+
+def test_training_texts_match_fm27():
+    # Kurztexte und Kategorie nach den Screenshots des Trainingsbildschirms (18.12.2026)
+    assert "'Ballvortrag':'Entscheidungen mit Ball'" in HTML
+    assert "'Letztes Drittel':'Laufwege vor dem Ball'" in HTML
+    assert "so:['Aktivitäten'" in HTML and "'Sonstiges'" not in HTML
+    assert 'const INT=' not in HTML                     # war unbenutzt
+    assert 'nur fürs nächste Spiel' in HTML              # Spielvorbereitung steigert die Vertrautheit nicht
+
+
+def test_training_plan_uses_only_tactical_sessions_for_familiarity():
+    assert 'TAKTIK.tacticSessions(' in HTML and 'TAKTIK.FE_GROUPS' in HTML
+    assert "'Letztes Drittel':I[3]" not in HTML         # Chancen kreieren wird nicht mehr ersetzt
+
+
+def test_training_guide_uses_fm27_buttons():
+    for s in ['Schwerpunkt planen', 'Neuen Plan erstellen', 'Trainingsplan speichern', 'Eigene Pläne']:
+        assert s in HTML, s
+    assert 'Den Plan kopieren' not in HTML
+
+
+def test_tip_for_strong_opponents_swaps_match_preparation_only():
+    # Fr E2 ist eine Taktikeinheit; getauscht wird nur Spielvorbereitung gegen Spielvorbereitung (Fr E3, Ecken)
+    assert 'Fr E3 („Ecken“) auf „Defensivblock“' in HTML and 'Fr E2 auf' not in HTML
