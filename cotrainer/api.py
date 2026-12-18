@@ -9,7 +9,7 @@ import os
 import threading
 from dataclasses import asdict
 
-from . import __version__, about, extract, guard, saves, settings
+from . import __version__, about, extract, guard, plans, saves, settings
 
 
 def _lang_db_in(game_dir):
@@ -116,6 +116,23 @@ class Api:
         self._lang_db_cache = None
         self._save_settings()
         return dict(ok=True)
+
+    # ------------------------------------------------------------ Wochenpläne fürs Spiel
+    def export_plans(self, week_plans):
+        """Schreibt die Wochenpläne [{name, days}] als „Kaderkompass A/B/C.fmf“ in den Ordner schedules des Spiels."""
+        try:
+            folder = plans.schedules_dir(self._settings.saves_dir)
+        except OSError:
+            folder = None
+        if not folder:
+            return dict(ok=False, error='Der Ordner „schedules“ des Spiels wurde nicht gefunden.')
+        try:
+            written = plans.export(folder, week_plans)
+        except ValueError as e:
+            return dict(ok=False, error=str(e))
+        except OSError:
+            return dict(ok=False, error='Die Pläne konnten nicht gespeichert werden.')
+        return dict(ok=True, folder=folder, files=[os.path.basename(f) for f in written])
 
     # ------------------------------------------------------------ Einlesen
     def analyse(self, path):

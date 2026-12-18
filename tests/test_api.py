@@ -1,4 +1,4 @@
-import json, threading, pytest
+import json, os, threading, pytest
 from cotrainer import api as api_mod, extract
 
 
@@ -160,3 +160,25 @@ def test_about_with_undecodable_notices_file(api, monkeypatch, tmp_path):
     kaputt.write_bytes(b'Lizenz \xff\xfe')
     monkeypatch.setattr(api_mod.about, 'notices_path', lambda: str(kaputt))
     assert api.about()['notices'] is None
+
+
+WEEK = [['Erholung', 'Individuelle Entwicklung', 'Pause']] * 5 + [['Pause', 'Spiel', 'Pause'], ['Erholung', 'Teamgeist', 'Pause']]
+
+
+def test_export_plans_writes_into_schedules_next_to_the_saves(api, tmp_path):
+    games = tmp_path / 'Football Manager 26' / 'games'; games.mkdir(parents=True); (games / 'a.fm').write_bytes(b'x')
+    api.set_saves_dir(str(games))
+    r = api.export_plans([{'name': 'Kaderkompass A', 'days': WEEK}, {'name': 'Kaderkompass C', 'days': WEEK}])
+    folder = tmp_path / 'Football Manager 26' / 'schedules'
+    assert r == {'ok': True, 'folder': str(folder), 'files': ['Kaderkompass A.fmf', 'Kaderkompass C.fmf']}
+    assert sorted(os.listdir(folder)) == ['Kaderkompass A.fmf', 'Kaderkompass C.fmf']
+
+
+def test_export_plans_reports_problems(api, tmp_path, monkeypatch):
+    games = tmp_path / 'Football Manager 26' / 'games'; games.mkdir(parents=True); (games / 'a.fm').write_bytes(b'x')
+    api.set_saves_dir(str(games))
+    r = api.export_plans([{'name': 'Kaderkompass A', 'days': [['Zaubertraining'] * 3] * 7}])
+    assert r['ok'] is False and 'Zaubertraining' in r['error']
+    monkeypatch.setattr(api_mod.plans, 'schedules_dir', lambda saves_dir: None)
+    r = api.export_plans([{'name': 'Kaderkompass A', 'days': WEEK}])
+    assert r['ok'] is False and 'schedules' in r['error']

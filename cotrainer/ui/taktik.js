@@ -278,7 +278,21 @@
     return {start, total: plan.length, current, rows: plan.slice(start, start + n)};
   }
 
-  const api = {planWindow, twoWeeks, cycleStart, AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
+  /* Wochenplan C für Wochen mit Spiel am Mittwoch und Samstag. Am Spieltag und am Vormittag danach setzt das Spiel
+     selbst „Pause · Spiel · Pause“ bzw. „Erholung · Pause“; die Taktikeinheiten (I mit, O gegen den Ball, nach Vorrang)
+     stehen deshalb am Dienstag, am Donnerstag in E3 und am Freitag. Spielvorbereitung je einmal. */
+  function midweekWeek(I, O) {
+    return [
+      ['Mo · Tag nach dem Spiel', ['Erholung', 'Individuelle Entwicklung', 'Pause']],
+      ['Di · Spieltag –1', ['Geheimtraining', I[0], O[0]]],
+      ['Mi · Spiel', ['Pause', 'Spiel', 'Pause']],
+      ['Do · Tag nach dem Spiel', ['Erholung', 'Pause', I[1]]],
+      ['Fr · Spieltag –1', [O[1], I[2], 'Ecken']],
+      ['Sa', ['Pause', 'Spiel', 'Pause']],
+      ['So', ['Erholung', 'Teamgeist', 'Pause']]];
+  }
+
+  const api = {planWindow, twoWeeks, midweekWeek, cycleStart, AREAS, areaRatings, helpFor, LEADERSHIP, LEAD_MAX, cleanLead, focusAreas, PRESS_KEYS, trainingWeak, sessionOrder, famSegments, famFocus, trainingPull, pressingStyle,
     tacticSessions, FE_GROUPS, coachHints, tacticCoachGaps, leadHints};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TAKTIK = api;

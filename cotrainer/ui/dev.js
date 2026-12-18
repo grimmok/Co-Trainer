@@ -12,5 +12,6 @@ async function devApi(){const d=await (await fetch('dev-data.json?v='+Date.now()
   about:async()=>({version:'Entwicklermodus',license:'MIT',notices:null}),
   set_theme:async t=>{theme=t;try{localStorage.setItem('cotrainer-dev-theme',t);}catch(e){}return{ok:true};},
   set_game_dir:async()=>({ok:false,error:'Im Entwicklermodus nicht verfügbar.'}),
+  export_plans:async pl=>{window.devExported=pl;return{ok:true,folder:'C:\\Entwicklung\\schedules',files:pl.map(p=>p.name+'.fmf')};},
   analyse:async()=>{const n=6;for(let i=1;i<=n;i++)setTimeout(()=>CT.onProgress(i,n,'Schritt '+i+' von '+n+' (Entwicklerdaten) …'),i*100);
    setTimeout(()=>CT.onResult(d),n*100+120);return{started:true};}};}

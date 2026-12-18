@@ -190,3 +190,19 @@ def test_tip_for_strong_opponents_swaps_match_preparation_only():
 def test_match_day_has_the_match_in_the_second_session():
     # In den Plänen des Spiels steht das Spiel am Samstag in E2 (Pause · Spiel · Pause), siehe HANDOFF Punkt 35
     assert "['Sa',['Pause','Spiel','Pause']]" in HTML
+
+
+def test_training_offers_plan_c_for_weeks_with_a_midweek_match():
+    assert 'TAKTIK.midweekWeek(ipA,oopA)' in HTML and 'Wochenplan C' in HTML
+    assert 'Do = Spiel' not in HTML                     # alter Tipp ging von Donnerstagsspielen aus; das Spiel legt sie auf Mittwoch
+
+
+def test_training_plans_can_be_sent_to_the_game():
+    assert 'API.export_plans(' in HTML and 'Pläne ins Spiel übernehmen' in HTML
+    dev = (ROOT / 'cotrainer' / 'ui' / 'dev.js').read_text(encoding='utf-8')
+    assert 'export_plans:' in dev
+
+
+def test_guide_says_the_game_moves_a_plan_to_the_match_day():
+    # im Spiel bestätigt (HANDOFF Punkt 36): eine Woche mit nur einem Spiel am Freitag beginnt mit dem Dienstag des Plans
+    assert 'verschiebt das Spiel den Plan selbst' in HTML

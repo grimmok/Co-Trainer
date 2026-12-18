@@ -7,6 +7,7 @@ Windows-Programm, das einen Football-Manager-27-Spielstand (`.fm`) liest und Kad
 - **CA, PA und versteckte Attribute** (Cons, Dirt, ImpM, InjPr, Vers) erscheinen nie in der Oberfläche und verlassen nie den Python-Teil Richtung Oberfläche. Das gilt auch für Persönlichkeitswerte und die Zahlen der Trainerbewertungen und Neigungen. Sie dürfen nur intern gerechnet werden. `cotrainer/guard.py` (`assert_public`) prüft jedes Ergebnis; schlägt die Prüfung an, wird der Leser korrigiert, nicht die Regel gelockert.
 - **Potenzial** wird nur als Text angezeigt, z. B. „Kann sich zu einem guten Zweitliga-Spieler entwickeln“, niemals als Zahl.
 - **Spielstände nur lesen**, nie schreiben oder verändern.
+- **Einzige Datei fürs Spiel:** `cotrainer/plans.py` schreibt auf Knopfdruck die Wochenpläne „Kaderkompass A/B/C.fmf“ in den Ordner `schedules` neben dem Spielstand-Ordner und ersetzt dort nur diese eigenen Dateien. Andere Dateien im Ordner `schedules` und Spielstände werden nie geschrieben.
 - **Geld** steht im Spielstand in GBP. Angezeigt wird in EUR: Faktor **1,1641**.
 - **Attributblock zuordnen nur über `Block-ID (u32 bei −43) = Personen-ID − 1`.** Der Block liegt *vor* dem Personenkopf. Niemals „nächster Personenkopf“ verwenden.
 - **Neue Rollen-Fingerabdrücke** (`ROLE_FP` in `cotrainer/extract.py`) nur eintragen, wenn der Nutzer die Rolle bestätigt hat (Liste oder Screenshot). Nicht raten.

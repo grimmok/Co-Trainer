@@ -354,3 +354,14 @@ test('FE_GROUPS: Attribut-Schwerpunkte der Mannschaftseinheiten wie im Spiel (f�
     'Defensivarbeit mit Ball': ['Tck', 'Mar', 'Pos'],
   });
 });
+test('midweekWeek: Plan C für Wochen mit Spiel am Mittwoch, Taktik nur auf Plätzen, die das Spiel nicht überschreibt', () => {
+  const I = ['i0', 'i1', 'i2', 'i3'], O = ['o0', 'o1', 'o2'], w = T.midweekWeek(I, O), s = w.map(d => d[1]);
+  assert.equal(w.length, 7); assert.ok(s.every(d => d.length === 3));
+  assert.deepEqual(s[2], ['Pause', 'Spiel', 'Pause']); assert.deepEqual(s[5], ['Pause', 'Spiel', 'Pause']);
+  assert.deepEqual(s[3].slice(0, 2), ['Erholung', 'Pause']);          // setzt das Spiel nach einem Mittwochsspiel selbst
+  const tac = s.flat().filter(k => /^[io]\d$/.test(k));
+  assert.deepEqual(tac.sort(), ['i0', 'i1', 'i2', 'o0', 'o1']);       // die wichtigsten je Phase, keine doppelt
+  assert.ok(s[1].includes('i0') && s[1].includes('o0'));               // die wichtigsten am Dienstag
+  const sv = s.flat().filter(k => ['Geheimtraining', 'Ecken'].includes(k));
+  assert.deepEqual(sv.sort(), ['Ecken', 'Geheimtraining']);           // Spielvorbereitung je höchstens einmal pro Woche
+});
