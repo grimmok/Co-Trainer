@@ -153,6 +153,10 @@ def test_transfer_search_is_loaded_and_shipped():
     assert 'id="fq"' in HTML and 'SUCHE.searchPool' in HTML
 
 
+def test_training_guide_warns_against_delegating_to_the_assistant():
+    assert 'nicht an den Assistenztrainer abgeben' in HTML
+
+
 def test_saved_plans_show_eight_weeks_from_the_current_one():
     assert 'const PLAN_WEEKS=8;' in HTML
     assert 'TAKTIK.planWindow(w,DATA.meta.date,PLAN_WEEKS)' in HTML

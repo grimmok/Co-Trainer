@@ -707,6 +707,7 @@ function vTraining(){const an=analyze(),st=STYLES[S.style];
  ${diff.length?`<li>Den Plan kopieren, die Kopie „Kaderkompass B“ nennen und nur die Einheiten aus der Liste oben ändern.</li>
  <li>Die Wochen ab ${day(0)} belegen: ${plans.map((p,i)=>day(i)+' '+p).join(' · ')}.</li>`:`<li>Die vier Wochen ab ${day(0)} mit „Kaderkompass A“ belegen.</li>`}
  <li>Nach vier Wochen speichern und hier „Neu einlesen“: Der nächste Plan richtet sich nach dem neuen Stand.</li></ol>
+ <p class="note">Das Training dabei nicht an den Assistenztrainer abgeben – sonst ändert er die eigenen Wochenpläne.</p>
  <ul class="tips" style="margin-top:12px"><li><b>Zwei Spiele pro Woche:</b> Di = Erholung · Individuelle Entwicklung · Pause, Mi = Geheimtraining · ${esc(ipA[0])} · Pause, Do = Spiel.</li>
  <li><b>Vor schweren Gegnern:</b> Fr E2 auf „Defensivblock“ oder „Defensive Positionierung“ wechseln.</li>
  <li><b>Intensität:</b> ${lowFit?'Normal – Fitness ist knapp, bei Gegenpressing steigt die Ermüdung.':'Normal bis hoch – die Fitness der Startelf trägt das Pressing.'}</li></ul></div>
