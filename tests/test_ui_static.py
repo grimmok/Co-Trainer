@@ -218,3 +218,57 @@ def test_suggestions_hide_much_stronger_players_unless_switched_on():
     assert 'auch deutlich stärkere Spieler' in HTML
     assert "if(!S.f.strong&&p.rel==='deutlich stärker')continue;" in HTML
     assert 'maxRel' not in HTML                         # alter, nie benutzter Filter
+
+
+def test_attribute_names_follow_fm27():
+    # Rollen-Screenshots (Schlüsselattribute, 17.12.): FM27 nennt diese Attribute anders. „Einsatzfreude“ ist
+    # Work Rate (Wor): bei fünf Osijek-Spielern gleicher Wert, Grundfitness (Nat) wich bei dreien ab.
+    an = dict(re.findall(r"(\w+):'([^']+)'", re.search(r'const AN=\{(.*?)\};', HTML, re.S).group(1)))
+    assert {k: an[k] for k in ('Hea', 'Mar', 'Jum', 'Cmd', 'Han', 'Wor')} == {
+        'Hea': 'Kopfballtechnik', 'Mar': 'Deckung', 'Jum': 'Sprunghöhe', 'Cmd': 'Strafraumkontrolle',
+        'Han': 'Halten', 'Wor': 'Einsatzfreude'}
+    for old in ('Laufbereitschaft', 'Manndeckung', 'Sprungkraft', 'Strafraumbeherrschung', 'Fangsicherheit'):
+        assert old not in HTML, old
+
+
+def _fn(name):
+    body = HTML[HTML.index('function ' + name + '('):]
+    return body[:body.index('\nfunction ')]
+
+
+def test_result_shows_one_tab_at_a_time():
+    # Wunsch des Nutzers (18.12.): echte Reiter statt einer langen Seite; die Häkchen „Anzeigen“ entfallen
+    render = _fn('render')
+    assert 'class="tabs"' in render and 'showSection(' in render
+    assert 'S.visible' not in HTML and 'toggleSec' not in HTML and '<h3>Anzeigen</h3>' not in HTML
+    assert "SECTIONS.find(x=>x[0]===S.tab)" in render     # nur der offene Reiter wird gebaut
+    assert 'S.tab=k' in _fn('showSection')
+
+
+def test_start_step_picks_the_first_tab():
+    # Schritt 3 bleibt (Entscheidung des Nutzers), wählt aber den Reiter, mit dem das Ergebnis öffnet
+    picks = re.search(r'const PICKS=\[(.*?)\];', HTML, re.S).group(1)
+    assert "'alles'" not in picks
+    assert 'Mit welchem Bereich möchtest du starten?' in HTML
+    start = _fn('start')
+    assert "pick==='zuletzt'" in start and 'S.tab=' in start
+
+
+def test_player_profile_follows_fm27():
+    # Spielerprofile im Spiel (Pictures\fm tool\Spielerattribute, 18.12.): Namen, Gruppen und Reihenfolge
+    an = dict(re.findall(r"(\w+):'([^']+)'", re.search(r'const AN=\{(.*?)\};', HTML, re.S).group(1)))
+    assert {k: an[k] for k in ('Det', 'Ldr', 'LTh', 'Ecc', 'Pun', 'TRO')} == {
+        'Det': 'Zielstrebigkeit', 'Ldr': 'Führungsqualitäten', 'LTh': 'Weite Einwürfe', 'Ecc': 'Exzentrizität',
+        'Pun': 'Fausten (Tendenz)', 'TRO': 'Herauslaufen (Tendenz)'}
+    names = lambda keys: [an[k] for k in keys.replace("'", '').split(',')]
+    groups = re.search(r'const GROUPS=(.*?);\n', HTML).group(1)
+    assert names(re.search(r"\['Technisch',\[(.*?)\]", groups).group(1)) == [
+        'Abschluss', 'Ballannahme', 'Deckung', 'Dribbling', 'Flanken', 'Kopfballtechnik', 'Passen', 'Tackling', 'Technik',
+        'Weitschüsse']
+    assert names(re.search(r"\['Standards',\[(.*?)\]", groups).group(1)) == ['Ecken', 'Elfmeter', 'Freistöße', 'Weite Einwürfe']
+    assert names(re.search(r"\['Mental',\[(.*?)\]", groups).group(1))[:3] == ['Aggressivität', 'Antizipation', 'Einsatzfreude']
+    assert names(re.search(r"\['Athletik',\[(.*?)\]", groups).group(1)) == [
+        'Antritt', 'Ausdauer', 'Balance', 'Beweglichkeit', 'Grundfitness', 'Kraft', 'Schnelligkeit', 'Sprunghöhe']
+    gk = re.search(r"const GK_GROUP=\['Torhüter',\[(.*?)\]", HTML).group(1)
+    assert names(gk)[:3] == ['Abschlag', 'Abwurf', 'Ballannahme'] and names(gk)[-1] == 'Strafraumkontrolle'
+    assert "const GK_TECH=['Technik',['Pen','Fre','Tec']]" in HTML

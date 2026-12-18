@@ -2,8 +2,11 @@ import os
 
 import pytest
 
-DEFAULT_SAVE = os.path.join(os.path.expanduser("~"), "Documents", "Sports Interactive", "Football Manager 26",
-                            "games", "Haribaert Kachinski – Ravenna.fm")
+# Feste Kopien der Testspielstände (18.12.): Weiterspielen im Spiel ändert sie nicht. Stand: Ravenna 7.11.,
+# Osijek 19.7.2026 (Spielzeit), Osijek2 6.7.2026 mit 27.2.1. Andere Pfade über die Umgebungsvariablen.
+TEST_DIR = os.path.join(os.path.expanduser("~"), "Documents", "Kaderkompass Testspielstände")
+GAMES_DIR = os.path.join(os.path.expanduser("~"), "Documents", "Sports Interactive", "Football Manager 26", "games")   # Varianten
+DEFAULT_SAVE = os.path.join(TEST_DIR, "Haribaert Kachinski – Ravenna.fm")
 
 
 @pytest.fixture(scope="session")

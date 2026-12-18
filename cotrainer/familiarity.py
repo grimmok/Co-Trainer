@@ -10,11 +10,13 @@ import re
 import struct
 
 # Reihenfolge der sechs Listen im Spielerdatensatz (und der sechs Einstellungen im Mannschaftssatz).
-# Belegt ist nur „Chancen“. Nach den Screenshots könnten die Listen von Passstil, Linie und Falle untereinander
-# vertauscht sein, ebenso die von Spielaufbau und Intensität – siehe UNSURE und team_mean.
-LISTS = ('pass', 'chancen', 'aufbau', 'linie', 'intens', 'falle')
+# Belegt mit Osijek3/4 (18.12.): Pressinglinie und Pressingauslösung geändert -> Einstellungen 1 und 2 neu,
+# Passspiel geändert -> Einstellung 4 neu; Osijek5: nur Geduld geändert -> Einstellung 6 neu (Chancen kreieren);
+# Osijek6: nur Pressingfalle geändert -> Einstellung 3 neu. Spielaufbau bleibt für 5.
+# Farben und Segmente der Anzeige im Spiel folgen nicht dem Mittel; sie taugen nicht zum Zuordnen.
+LISTS = ('linie', 'intens', 'falle', 'pass', 'aufbau', 'chancen')
 KEYS = ('fmb', 'pass', 'aufbau', 'chancen', 'fob', 'linie', 'intens', 'falle')      # Reihenfolge der Oberfläche
-UNSURE = (('pass', 'linie', 'falle'), ('aufbau', 'intens'))
+UNSURE = ()                         # Gruppen, deren Listen vertauscht sein könnten (seit Osijek6 keine)
 FULL = 10000
 MIN_PLAYERS = 8                     # so viele der elf Startspieler müssen lesbar sein
 

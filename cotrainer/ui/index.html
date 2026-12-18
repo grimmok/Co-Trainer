@@ -35,7 +35,9 @@ h3{font-size:12px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;let
 .lnk:hover{color:var(--acc)}
 @media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static}}
 main section{margin-bottom:34px;scroll-margin-top:70px}
-.sech{font-size:22px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.tabs{position:sticky;top:51px;z-index:10;display:flex;flex-wrap:wrap;gap:2px;margin:-22px 0 18px;padding-top:10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:9px 16px;font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
+.tab:hover{color:var(--text)}.tab.on{color:var(--text);border-bottom-color:var(--acc)}
 a{color:var(--acc);cursor:pointer}
 /* Geführter Start */
 #wizard{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:8vh 20px 40px}
@@ -151,12 +153,14 @@ body.dr #drawer{transform:none}body.dr #scrim{display:block}
 let DATA=null;          /* kommt zur Laufzeit von Python (CT.onResult), nie mit CA/PA oder versteckten Werten */
 
 /* ================= Stammdaten ================= */
-const AN={Cor:'Ecken',Cro:'Flanken',Dri:'Dribbling',Fin:'Abschluss',Fir:'Ballannahme',Fre:'Freistöße',Hea:'Kopfball',Lon:'Weitschüsse',LTh:'Lange Einwürfe',Mar:'Manndeckung',Pas:'Passen',Pen:'Elfmeter',Tck:'Tackling',Tec:'Technik',
- Agg:'Aggressivität',Ant:'Antizipation',Bra:'Mut',Cmp:'Nervenstärke',Cnt:'Konzentration',Dec:'Entscheidungen',Det:'Entschlossenheit',Fla:'Kreativität',Ldr:'Führungsqualität',OtB:'Ohne Ball',Pos:'Stellungsspiel',Tea:'Teamwork',Vis:'Übersicht',Wor:'Laufbereitschaft',
- Acc:'Antritt',Agi:'Beweglichkeit',Bal:'Balance',Jum:'Sprungkraft',Nat:'Grundfitness',Pac:'Schnelligkeit',Sta:'Ausdauer',Str:'Kraft',
- Aer:'Hohe Bälle',Cmd:'Strafraumbeherrschung',Com:'Kommunikation',Ecc:'Exzentrik',Han:'Fangsicherheit',Kic:'Abschlag',One:'Eins gegen Eins',Pun:'Fausten',Ref:'Reflexe',TRO:'Herauslaufen',Thr:'Abwurf'};
-const GROUPS=[['Technik',['Cor','Cro','Dri','Fin','Fir','Fre','Hea','Lon','LTh','Mar','Pas','Pen','Tck','Tec']],['Mental',['Agg','Ant','Bra','Cmp','Cnt','Dec','Det','Fla','Ldr','OtB','Pos','Tea','Vis','Wor']],['Physis',['Acc','Agi','Bal','Jum','Nat','Pac','Sta','Str']]];
-const GK_GROUP=['Torwart',['Aer','Cmd','Com','Ecc','Han','Kic','One','Pun','Ref','TRO','Thr']];
+const AN={Cor:'Ecken',Cro:'Flanken',Dri:'Dribbling',Fin:'Abschluss',Fir:'Ballannahme',Fre:'Freistöße',Hea:'Kopfballtechnik',Lon:'Weitschüsse',LTh:'Weite Einwürfe',Mar:'Deckung',Pas:'Passen',Pen:'Elfmeter',Tck:'Tackling',Tec:'Technik',
+ Agg:'Aggressivität',Ant:'Antizipation',Bra:'Mut',Cmp:'Nervenstärke',Cnt:'Konzentration',Dec:'Entscheidungen',Det:'Zielstrebigkeit',Fla:'Kreativität',Ldr:'Führungsqualitäten',OtB:'Ohne Ball',Pos:'Stellungsspiel',Tea:'Teamwork',Vis:'Übersicht',Wor:'Einsatzfreude',
+ Acc:'Antritt',Agi:'Beweglichkeit',Bal:'Balance',Jum:'Sprunghöhe',Nat:'Grundfitness',Pac:'Schnelligkeit',Sta:'Ausdauer',Str:'Kraft',
+ Aer:'Hohe Bälle',Cmd:'Strafraumkontrolle',Com:'Kommunikation',Ecc:'Exzentrizität',Han:'Halten',Kic:'Abschlag',One:'Eins gegen Eins',Pun:'Fausten (Tendenz)',Ref:'Reflexe',TRO:'Herauslaufen (Tendenz)',Thr:'Abwurf'};
+/* Gruppen und Reihenfolge wie im Spielerprofil von FM27; dritter Eintrag = Untergruppe darunter */
+const GROUPS=[['Technisch',['Fin','Fir','Mar','Dri','Cro','Hea','Pas','Tck','Tec','Lon'],['Standards',['Cor','Pen','Fre','LTh']]],['Mental',['Agg','Ant','Wor','Dec','Ldr','Cnt','Fla','Bra','Cmp','OtB','Pos','Tea','Vis','Det']],['Athletik',['Acc','Sta','Bal','Agi','Nat','Str','Pac','Jum']]];
+const GK_GROUP=['Torhüter',['Kic','Thr','Fir','One','Ecc','Pun','Han','TRO','Aer','Com','Pas','Ref','Cmd']];
+const GK_TECH=['Technik',['Pen','Fre','Tec']];
 const PK=['GK','SW','DL','DC','DR','DM','ML','MC','MR','AML','AMC','AMR','ST','WBL','WBR'];
 const PDE={GK:'TW',SW:'LIB',DL:'LV',DC:'IV',DR:'RV',DM:'DM',ML:'LM',MC:'ZM',MR:'RM',AML:'LA',AMC:'ZOM',AMR:'RA',ST:'ST',WBL:'LFV',WBR:'RFV'};
 const RELATED={GK:[],DC:['DM'],DL:['WBL'],DR:['WBR'],WBL:['DL','ML'],WBR:['DR','MR'],DM:['MC','DC'],MC:['DM','AMC'],ML:['AML','WBL'],MR:['AMR','WBR'],AMC:['MC','ST'],AML:['ML','ST','AMR'],AMR:['MR','ST','AML'],ST:['AMC']};
@@ -254,10 +258,10 @@ const INSTR={
  'Kreative Freiheit:Kreativer spielen':{m:[['ATT','Fla Vis',.5]],need:['Fla','Vis'],t:'Mehr kreative Freiheit lohnt sich mit Kreativität/Übersicht'},
  'Spielaufbau-Strategie:Durch Pressing spielen':{m:[['CB','Pas Cmp Fir',.75],['MID','Fir Cmp',.5],['GK','Pas Kic Cmp',.5]],need:['Cmp','Fir','Pas'],t:'Pressing überspielen braucht Nervenstärke und Ballannahme hinten'},
  'Abstöße:Kurz':{m:[['GK','Pas Cmp',.5]],need:['Pas','Cmp'],t:'Kurze Abstöße: TW und IV müssen ballsicher sein'},
- 'Pressinglinie:Hohes Pressing':{m:[['ATT','Wor Sta Acc',.75],['MID','Wor Sta',.5]],need:['Wor','Sta','Acc'],t:'Hohes Pressing kostet Kraft – Laufbereitschaft/Ausdauer'},
+ 'Pressinglinie:Hohes Pressing':{m:[['ATT','Wor Sta Acc',.75],['MID','Wor Sta',.5]],need:['Wor','Sta','Acc'],t:'Hohes Pressing kostet Kraft – Einsatzfreude/Ausdauer'},
  'Defensivlinie:Höher':{m:[['CB','Pac Acc Ant',.75],['GK','TRO One',.5]],need:['Pac','Acc','Ant'],t:'Hohe Linie: IV brauchen Tempo, TW muss herauslaufen'},
  'Pressingauslösung:Häufiger':{m:[['OUT','Agg Ant Wor',.5]],need:['Agg','Ant','Wor'],t:'Häufigeres Pressing braucht Aggressivität und Antizipation'},
- 'Pressingauslösung:Viel häufiger':{m:[['OUT','Agg Ant Wor',.75]],need:['Agg','Ant','Wor'],t:'Viel häufigeres Pressing braucht Aggressivität, Antizipation und Laufbereitschaft'},
+ 'Pressingauslösung:Viel häufiger':{m:[['OUT','Agg Ant Wor',.75]],need:['Agg','Ant','Wor'],t:'Viel häufigeres Pressing braucht Aggressivität, Antizipation und Einsatzfreude'},
  'Defensives Umschalten:Gegenpressing':{m:[['OUT','Wor Sta Acc',.5]],need:['Wor','Sta','Nat'],t:'Gegenpressing: Fitness ist entscheidend'}
 };
 // Teamanweisungen aus dem Spielstand, je Phase eine Zeile; Standardwerte liefert der Leser nicht mit
@@ -280,8 +284,9 @@ const STYLE_OF_COACH={'Ballbesitzspiel':'possession','Gegenpressing':'pressing',
 
 /* ================= Zustand ================= */
 let KEY='',S={};
-const LAST_VISIBLE='cotrainer-bereiche';   /* zuletzt sichtbare Bereiche, unabhängig von der Karriere */
-function lastVisible(){try{const v=JSON.parse(localStorage.getItem(LAST_VISIBLE)).filter(k=>SECTIONS.some(x=>x[0]===k));return v.length&&v.length<SECTIONS.length?v:null;}catch(e){return null;}}
+const LAST_TAB='cotrainer-reiter';   /* zuletzt offener Reiter, unabhängig von der Karriere */
+function lastTab(){try{const k=localStorage.getItem(LAST_TAB);return SECTIONS.some(x=>x[0]===k)?k:null;}catch(e){return null;}}
+const secName=k=>(SECTIONS.find(x=>x[0]===k)||[])[1]||'';
 function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
  const defF=(DATA&&DATA.tactic&&DATA.tactic.slots)?DATA.tactic.name:'4-1-1-3-1 DM Breit';
  if(!FORMATIONS[s.formation]||(DATA&&DATA.tactic&&DATA.tactic.source==='Spielstand'&&s.tacticSeen!==DATA.tactic.name)){s.formation=defF;s.tacticSeen=DATA&&DATA.tactic&&DATA.tactic.name;}s.roles=s.roles||{};
@@ -289,8 +294,8 @@ function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch(
  if(tStyle&&DATA.tactic.source==='Spielstand'&&s.styleSeen!==tStyle){s.style=tStyle;s.styleSeen=tStyle;}
  s.style=s.style||tStyle||'vertical_tikitaka';
  s.ipw=s.ipw??60;s.f=s.f||{pos:'',age:35,will:25,budget:true,wage:true,strong:false,sort:'gain'};s.star=s.star||[];
- s.lead=TAKTIK.cleanLead(s.lead);s.visible=Array.isArray(s.visible)?s.visible.filter(k=>SECTIONS.some(x=>x[0]===k)):SECTIONS.map(x=>x[0]);return s;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(LAST_VISIBLE,JSON.stringify(S.visible));}catch(e){}}
+ s.lead=TAKTIK.cleanLead(s.lead);s.tab=SECTIONS.some(x=>x[0]===s.tab)?s.tab:(lastTab()||'kader');delete s.visible;return s;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(LAST_TAB,S.tab);}catch(e){}}
 
 /* ================= Berechnung ================= */
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -337,7 +342,7 @@ function start(data,pick){
  if(TCFG.slots)FORMATIONS[TCFG.name]=TCFG.slots;
  ABBR=Object.fromEntries((TCFG.slots||[]).map((s,i)=>[i,[s[5],s[6]]]));
  KEY='cotrainer:'+DATA.meta.club+'|'+DATA.meta.manager;WCACHE.clear();S=load();
- if(pick)S.visible=pick==='alles'||(pick==='zuletzt'&&!lastVisible())?SECTIONS.map(x=>x[0]):pick==='zuletzt'?lastVisible():[pick];
+ if(pick)S.tab=pick==='zuletzt'?(lastTab()||'kader'):pick;
  save();closeDrawer();show('app');render();window.scrollTo(0,0);}
 function render(){
  if(!DATA)return;
@@ -345,19 +350,17 @@ function render(){
  const title='Kaderkompass · '+(m.club_short||m.club)+(m.league?' · '+m.league:'');
  if(document.title!==title){document.title=title;if(API&&API.set_title)API.set_title(title);}
  document.getElementById('chip').innerHTML=`<span><b>${esc(m.club_short||m.club)}</b>${m.league?' · '+esc(m.league):''}</span><span>Transferbudget <b>${money(f.transfer_budget)}</b></span><span>Stand <b>${dDate(m.date)}</b></span>`;
- document.getElementById('side').innerHTML=`<h3>Anzeigen</h3>${SECTIONS.map(([k,l])=>`<label><input type="checkbox" ${S.visible.includes(k)?'checked':''} onchange="toggleSec('${k}',this.checked)">${l}</label>`).join('')}
- <hr><button class="lnk" onclick="switchSave()">Spielstand wechseln…</button><button class="lnk" onclick="reread()">Neu einlesen</button>
+ document.getElementById('side').innerHTML=`<button class="lnk" onclick="switchSave()">Spielstand wechseln…</button><button class="lnk" onclick="reread()">Neu einlesen</button>
  <button class="lnk" onclick="toggleTheme()">Hell/Dunkel</button><button class="lnk" onclick="openDir()">Ordner ändern…</button><button class="lnk" onclick="openAbout()">Über Kaderkompass</button>
  <hr><div class="note" style="margin:0">${esc((m.save||'').replace(/\.fm$/i,''))}</div>`;
- const vis=SECTIONS.filter(x=>S.visible.includes(x[0]));
+ const sec=SECTIONS.find(x=>x[0]===S.tab)||SECTIONS[0];   /* nur der offene Reiter wird gebaut */
  withAnalysis(()=>{
-  document.getElementById('view').innerHTML=vis.map(([k,l,fn])=>`<section id="sec-${k}"><h2 class="sech">${l}</h2>${fn()}</section>`).join('')
-   ||'<div class="card"><h2>Kein Bereich ausgewählt</h2><p class="muted">Hake links unter „Anzeigen“ an, was du sehen möchtest.</p></div>';
-  if(S.visible.includes('transfer'))renderSug();
+  document.getElementById('view').innerHTML=`<nav class="tabs">${SECTIONS.map(([k,l])=>`<button class="tab${k===sec[0]?' on':''}" onclick="showSection('${k}')">${l}</button>`).join('')}</nav>
+  <section id="sec-${sec[0]}">${sec[2]()}</section>`;
+  if(sec[0]==='transfer')renderSug();
  });
 }
-function toggleSec(k,on){S.visible=SECTIONS.map(x=>x[0]).filter(x=>x===k?on:S.visible.includes(x));save();render();}
-function showSection(k){if(!S.visible.includes(k))toggleSec(k,true);else render();const el=document.getElementById('sec-'+k);if(el)el.scrollIntoView({behavior:'smooth'});}
+function showSection(k){S.tab=k;save();render();window.scrollTo(0,0);}
 
 function pitch(an,click){const ln='<div class="ln" style="left:0;right:0;top:50%;border-width:1.5px 0 0"></div><div class="ln" style="left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div><div class="ln" style="left:22%;right:22%;bottom:-2px;height:16%"></div><div class="ln" style="left:22%;right:22%;top:-2px;height:16%"></div>';
  return`<div class="pitch">${ln}${an.sl.map((s,i)=>{const a=an.assign[i];const sc=a?a.sc:null;
@@ -551,7 +554,7 @@ function renderSugNow(){const el=document.getElementById('sug');if(!el)return;co
 /* ---------- Spieler-Detail ---------- */
 function openPlayer(id,slotIdx){const own=DATA.squad.find(x=>x.id===id),p=own||DATA.pool.find(x=>x.id===id);if(!p)return;const an=analyze();
  const s=slotIdx!=null?an.sl[slotIdx]:null;const keys=s?new Set([...ROLES[s.ip].key,...ROLES[s.oop].key]):new Set();
- const gk=posRating(p,'GK')>=15;const groups=gk?[GK_GROUP,GROUPS[1],GROUPS[2]]:GROUPS;
+ const gk=posRating(p,'GK')>=15;const groups=gk?[GK_GROUP,GROUPS[1],[...GROUPS[2].slice(0,2),GK_TECH]]:GROUPS;
  const vc=v=>v>=16?'v4':v>=13?'v3':v>=8?'v2':'v1';
  const best=posNames(p);const head=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.n)}</h2><button class="btn" onclick="closeDrawer()">Schließen</button></div>`;
  const level=own?'werte':W.info;
@@ -568,7 +571,8 @@ function openPlayer(id,slotIdx){const own=DATA.squad.find(x=>x.id===id),p=own||D
  ${p.tr?`<br><b>Trainingsbewertung:</b> ${p.tr[1]?dec(p.tr[1],2):'–'} <span class="muted">(vorher ${p.tr[0]?dec(p.tr[0],2):'–'})</span>`:''}</div>
  ${rs?`<div class="card"><h3>Scoutbericht · ${PDE[rs.pos]} – ${esc(ROLES[rs.ip].name)}</h3>${scoutLines(p,rs).map(esc).join('<br>')}</div>
  <p class="note">Starker Fuß: ${p.a.LFoot>=p.a.RFoot?'links':'rechts'}.</p>`
- :`<div class="attrs">${groups.map(([g,ks])=>`<div><h3>${g}</h3>${ks.map(k=>`<div class="a ${keys.has(k)?'k':''}"><span>${AN[k]}</span><span class="${vc(p.a[k])}">${p.a[k]??'–'}</span></div>`).join('')}</div>`).join('')}</div>
+ :`<div class="attrs">${groups.map(([g,ks,sub])=>{const rows=l=>l.map(k=>`<div class="a ${keys.has(k)?'k':''}"><span>${AN[k]}</span><span class="${vc(p.a[k])}">${p.a[k]??'–'}</span></div>`).join('');
+  return`<div><h3>${g}</h3>${rows(ks)}${sub?`<h3 style="margin-top:12px">${sub[0]}</h3>${rows(sub[1])}`:''}</div>`;}).join('')}</div>
  <p class="note">Fett = Schlüsselattribute der gewählten Rolle. Starker Fuß: ${p.a.LFoot>=p.a.RFoot?'links':'rechts'} (schwacher Fuß ${Math.min(p.a.LFoot,p.a.RFoot)}/20).</p>`}`;
  document.body.classList.add('dr');}
 function closeDrawer(){document.body.classList.remove('dr');}
@@ -738,9 +742,8 @@ function vSpieler(){const an=analyze();const pos=p=>PK.map((k,i)=>[k,p.pos[i]]).
 const DEV=new URLSearchParams(location.search).has('dev');
 let API=null,BOOTED=false;
 const W={view:'boot',state:null,sel:null,sum:null,list:false,pick:'zuletzt',keep:false,busy:false,prog:[0,6,''],error:'',dirVal:'',dirMsg:'',dirOk:false,gameMsg:'',info:'aus',q:''};
-const PICKS=[['alles','Alles','Kader, Transfers, Taktik, Training, Kaderliste'],['kader','Nur Kaderanalyse','Beste Elf, Schwachstellen'],
- ['transfer','Nur Transfervorschläge','mit Wechselchance'],['taktik','Nur Taktik','Schwachstellen, Trainer, Spielstile'],
- ['training','Nur Trainingsvorschlag','Wochenplan zur Taktik'],['spieler','Nur Kaderliste','alle Spieler mit Attributen']];
+const PICKS=[['kader','Kaderanalyse','Beste Elf, Schwachstellen'],['transfer','Transfervorschläge','mit Wechselchance'],
+ ['taktik','Taktik','Schwachstellen, Trainer, Spielstile'],['training','Training','Wochenplan zur Taktik'],['spieler','Kaderliste','alle Spieler mit Attributen']];
 const dDate=d=>new Date(d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 const dTime=d=>new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const nSaves=n=>n===1?'1 Spielstand':n+' Spielstände';
@@ -804,9 +807,9 @@ function drawWizard(){const st=W.state||{},el=document.getElementById('wizard');
   ${st.lang_db_found===false?`<div class="warnbox">Ligen- und Rollennamen fehlen, weil die Spielinstallation nicht gefunden wurde. Das Einlesen funktioniert trotzdem.
    ${W.gameMsg?`<div class="msg err">${esc(W.gameMsg)}</div>`:''}<div><button class="btn" onclick="pickGameDir()">Spielordner wählen…</button></div></div>`:''}
   <div class="wzf">${back}<button class="lnk" style="width:auto" onclick="openDir()">Ordner ändern…</button></div>`;}
- else if(W.view==='s3')h=`<div class="stepn">Schritt 3 von 3</div><h2>Welche Analyse möchtest du sehen?</h2>
-  <div class="grid6">${[...(lastVisible()?[['zuletzt','Wie zuletzt',SECTIONS.filter(x=>lastVisible().includes(x[0])).map(x=>x[1]).join(', ')]]:[]),...PICKS].map(([k,l,d])=>`<div class="pick ${(W.pick==='zuletzt'&&!lastVisible()?'alles':W.pick)===k?'sel':''}" onclick="W.pick='${k}';drawWizard()"><b>${l}</b><div class="muted">${d}</div></div>`).join('')}</div>
-  <p class="note">Das ist nur der Startzustand – im Ergebnis lässt sich jeder Bereich jederzeit ein- und ausblenden.</p>
+ else if(W.view==='s3')h=`<div class="stepn">Schritt 3 von 3</div><h2>Mit welchem Bereich möchtest du starten?</h2>
+  <div class="grid6">${[...(lastTab()?[['zuletzt','Wie zuletzt',secName(lastTab())]]:[]),...PICKS].map(([k,l,d])=>`<div class="pick ${(W.pick==='zuletzt'&&!lastTab()?'kader':W.pick)===k?'sel':''}" onclick="W.pick='${k}';drawWizard()"><b>${l}</b><div class="muted">${d}</div></div>`).join('')}</div>
+  <p class="note">Die anderen Bereiche erreichst du im Ergebnis jederzeit oben über die Reiter.</p>
   <div class="wzf"><button class="btn" onclick="show('s2')">Zurück</button><button class="btn pri" onclick="runAnalyse(false)">Analyse starten</button></div>`;
  else if(W.view==='load')h=W.error?`<h2>Der Spielstand konnte nicht eingelesen werden</h2><div class="warnbox" style="margin-top:0">${esc(W.error)}</div>
   <div class="wzf"><button class="btn" onclick="switchSave()">Anderen Spielstand wählen…</button><button class="btn pri" onclick="runAnalyse(W.keep,W.run)">Nochmal versuchen</button></div>`

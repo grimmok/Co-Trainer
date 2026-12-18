@@ -58,9 +58,10 @@ def test_result_without_own_squad_is_a_clear_error():
 
 
 @pytest.mark.save
-def test_two_manager_save_shows_first_manager(ravenna_save):
+def test_two_manager_save_shows_first_manager():
     import os
-    path = os.path.join(os.path.dirname(ravenna_save), "Trainertest .fm")
+    from conftest import GAMES_DIR
+    path = os.path.join(GAMES_DIR, "Trainertest .fm")
     if not os.path.isfile(path):
         pytest.skip("Trainertest .fm fehlt")
     data = extract.analyse(path)
@@ -196,13 +197,15 @@ def test_osijek_reads_first_team_from_fmsave(osijek_save):
     assert m["source"] == "fmsave" and m["club"] == "NK Osijek" and m["manager"] == "Ivan Kurasic"
     assert m["league"] == "First League" and len(m["rivals"]) == 9
     assert 20 <= len(data["squad"]) <= 30 and len(data["pool"]) > 1000
-    f = m["finances"]                                                # per Screenshot bestätigt (14.11.)
-    assert f["wage_budget_week"] == 50451 and f["transfer_budget"] == 499998
+    f = m["finances"]
+    # Stand 19.7.2026 (Testspielstand seit 18.12.): gelesen 500.129 und 44.782, noch ohne Screenshot. Am 6.7. waren
+    # Transferbudget 499.998 und Gehaltskosten 45.680 per Screenshot bestätigt (14.11. und 17.12.); Ausgangsbudget gleich.
+    assert f["wage_budget_week"] == 50451 and f["transfer_budget"] == 500129 and f["start_budget"] == 499998
     # Der Kontostand ändert sich, wenn der Nutzer weiterspielt (Screenshots: 14.11. 6.713.387, 15.11. 6,82 Mio. =
     # gelesen 6.824.841)
     assert isinstance(f["balance"], int) and f["balance"] > 0
     assert m["scout_area"] == 7 and m["scout_filter"] == 7          # Weltweit (Bytes 15.11., Screenshot passt)
-    assert f["wage_payroll_week"] == 45680              # Gehaltskosten gesamt laut Screenshot
+    assert f["wage_payroll_week"] == 44782              # Gehaltskosten gesamt (6.7. laut Screenshot 45.680)
 
 
 @pytest.mark.save
@@ -546,8 +549,8 @@ def test_style_codes_known():
                                          (' langer hafer', 'TUOR'), (' vert tiki taka', 'TREV')])
 def test_newest_ravenna_saves_pick_first_tactic(suffix, code):
     import os
-    from conftest import DEFAULT_SAVE
-    path = os.path.join(os.path.dirname(DEFAULT_SAVE), f"Haribaert Kachinski – Ravenna{suffix}.fm")
+    from conftest import GAMES_DIR
+    path = os.path.join(GAMES_DIR, f"Haribaert Kachinski – Ravenna{suffix}.fm")
     if not os.path.isfile(path):
         pytest.skip(f"Spielstand fehlt: {path}")
     frames, offs = extract.read_frames(path)
@@ -564,8 +567,8 @@ def test_newest_ravenna_saves_pick_first_tactic(suffix, code):
     (' Dire  Konter', None, 'ERID'), (' Dyn Konter', None, 'IULF')])
 def test_ravenna_saves_pick_chosen_tactic(suffix, name, code):
     import os
-    from conftest import DEFAULT_SAVE
-    path = os.path.join(os.path.dirname(DEFAULT_SAVE), f"Haribaert Kachinski – Ravenna{suffix}.fm")
+    from conftest import GAMES_DIR
+    path = os.path.join(GAMES_DIR, f"Haribaert Kachinski – Ravenna{suffix}.fm")
     if not os.path.isfile(path):
         pytest.skip(f"Spielstand fehlt: {path}")
     frames, offs = extract.read_frames(path)
@@ -900,8 +903,8 @@ def test_team_instructions_leave_out_what_is_not_proven():
 def test_ravenna_style_saves_carry_instructions(suffix, style):
     import glob
     import os
-    from conftest import DEFAULT_SAVE
-    hits = [p for p in glob.glob(os.path.join(os.path.dirname(DEFAULT_SAVE), 'Haribaert Kachinski – Ravenna*.fm'))
+    from conftest import GAMES_DIR
+    hits = [p for p in glob.glob(os.path.join(GAMES_DIR, 'Haribaert Kachinski – Ravenna*.fm'))
             if ' '.join(os.path.basename(p)[:-3].split()).endswith('Ravenna' + suffix)]
     if not hits:
         pytest.skip('Spielstand fehlt: ' + suffix)

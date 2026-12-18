@@ -46,7 +46,15 @@ def test_player_values_take_current_setting_and_best_formation_entry():
     rec = player_bytes([(IP[0], 2000), (IP[0], 5000), (OOP[0], 3000)],
                        [[(19, 6000), (8, 1300)], [(20, 3500)], [(10, 6000)], [(19, 1200)], [(10, 1700)], [(16, 1600)]])
     assert F.player_values(rec, (IP[0], OOP[0]), OPTIONS) == {
-        'fmb': 5000, 'pass': 1300, 'chancen': 3500, 'aufbau': 0, 'fob': 3000, 'linie': 1200, 'intens': 1700, 'falle': 1600}
+        'fmb': 5000, 'linie': 1300, 'intens': 3500, 'falle': 0, 'fob': 3000, 'pass': 1200, 'aufbau': 1700, 'chancen': 1600}
+
+
+def test_list_order_follows_the_test_in_the_game():
+    # Osijek3/4 (18.12.): Pressinglinie Mittlerer Block -> Hohes Pressing und Pressingauslösung Viel häufiger -> Standard
+    # änderten die Einstellungen 1 und 2 (8 -> 15, 20 -> 13), Passspiel Viel vertikaler -> Viel kürzer die vierte
+    # (19 -> 5). Osijek5: nur Geduld Flanken früh schlagen -> Standard änderte die sechste (16 -> 10). Osijek6: nur
+    # Pressingfalle geändert (Außen -> andere) änderte die dritte (1 -> 20).
+    assert F.LISTS == ('linie', 'intens', 'falle', 'pass', 'aufbau', 'chancen') and F.UNSURE == ()
 
 
 def test_player_values_unreadable_record():
@@ -60,15 +68,12 @@ def test_segments_match_screenshot_of_osijek():
     assert F.segments(100) == 10
 
 
-def test_team_mean_hides_areas_whose_lists_could_be_swapped():
-    one = dict(fmb=3808, **{'pass': 1547}, chancen=2924, aufbau=1699, fob=3057, linie=1252, intens=1729, falle=1609)
-    assert F.team_mean([one] * 11) == {'fmb': 38.1, 'pass': 15.5, 'chancen': 29.2, 'aufbau': 17.0, 'fob': 30.6,
-                                      'linie': 12.5, 'intens': 17.3, 'falle': 16.1}
-    # Passstil, Linie und Falle sind untereinander nicht zu unterscheiden, ebenso Spielaufbau und Intensität
-    other = F.team_mean([dict(one, linie=6000)] * 11)
-    assert [k for k, v in other.items() if v is None] == ['pass', 'linie', 'falle'] and other['aufbau'] == 17.0
-    other = F.team_mean([dict(one, intens=6000)] * 11)
-    assert [k for k, v in other.items() if v is None] == ['aufbau', 'intens'] and other['pass'] == 15.5
+def test_team_mean_of_the_starting_eleven():
+    one = dict(fmb=3808, linie=1547, intens=2924, falle=1699, fob=3057, **{'pass': 1252}, aufbau=1729, chancen=1609)
+    assert F.team_mean([one] * 11) == {'fmb': 38.1, 'pass': 12.5, 'aufbau': 17.3, 'chancen': 16.1, 'fob': 30.6,
+                                      'linie': 15.5, 'intens': 29.2, 'falle': 17.0}
+    other = F.team_mean([dict(one, falle=6000)] * 11)        # alle Listen belegt: nichts wird mehr ausgeblendet
+    assert None not in other.values() and other['falle'] == 60.0
     assert F.team_mean([one] * 7) is None                   # zu wenige lesbare Startspieler
 
 
