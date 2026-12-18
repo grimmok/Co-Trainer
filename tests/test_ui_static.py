@@ -185,3 +185,8 @@ def test_training_guide_uses_fm27_buttons():
 def test_tip_for_strong_opponents_swaps_match_preparation_only():
     # Fr E2 ist eine Taktikeinheit; getauscht wird nur Spielvorbereitung gegen Spielvorbereitung (Fr E3, Ecken)
     assert 'Fr E3 („Ecken“) auf „Defensivblock“' in HTML and 'Fr E2 auf' not in HTML
+
+
+def test_match_day_has_the_match_in_the_second_session():
+    # In den Plänen des Spiels steht das Spiel am Samstag in E2 (Pause · Spiel · Pause), siehe HANDOFF Punkt 35
+    assert "['Sa',['Pause','Spiel','Pause']]" in HTML

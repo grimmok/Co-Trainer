@@ -680,7 +680,7 @@ function vTraining(){const an=analyze(),st=STYLES[S.style];
   ['Mi',[fe[0][0],O[0],O[1]]],
   ['Do',[f,I[2],O[2]]],
   ['Fr · Spieltag –1',['Geheimtraining',I[3],'Ecken']],
-  ['Sa',['Spiel','Pause','Pause']],
+  ['Sa',['Pause','Spiel','Pause']],
   ['So',['Erholung','Teamgeist','Pause']]];
  const week=mkWeek(ipA,oopA,fe[1][0]),weekB=mkWeek(ipB,oopB,fe[2][0]);
  const diff=[];week.forEach(([d,ss],i)=>ss.forEach((k,j)=>{if(k!==weekB[i][1][j])diff.push([d.split(' ·')[0]+' E'+(j+1),k,weekB[i][1][j]]);}));
