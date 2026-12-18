@@ -244,7 +244,7 @@
     if (has('entwickler') && ctx && ctx.avgAge > 27)
       add('hinweis', 'Deine Startelf ist im Schnitt ' + ctx.avgAge.toLocaleString('de-DE', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + ' Jahre alt – mehr junge Spieler einbauen passt zu deinem Ruf.');
     if (has('taktiker'))
-      add('passt', 'Mehrere Taktiken für verschiedene Gegner einüben (Trainingseinheit „Geheimtraining“) passt zu deinem Ruf.');
+      add('passt', 'Mehrere Taktiken für verschiedene Gegner einüben passt zu deinem Ruf.');
     return out;
   }
 

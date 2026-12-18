@@ -195,6 +195,8 @@ test('leadHints: alle Regeln, Mentalkarten zählen nicht für Trainingsregeln', 
   assert.deepEqual(kinds(['laptop'], {family:'possession'}), []);
   assert.deepEqual(kinds(['pragmatiker'], {styleKey:'tikitaka'}), ['konflikt']);
   assert.deepEqual(kinds(['taktiker'], {}), ['passt']);
+  // „Geheimtraining“ ist im Spiel „Press Avoidance“ (Organisation hinter dem Ball), kein Einüben mehrerer Taktiken
+  assert.doesNotMatch(T.leadHints({training:['taktiker'], mental:[]}, {avgAge:25})[0].text, /Geheimtraining/);
   assert.deepEqual(kinds(['entwickler'], {avgAge:27}), []);              // erst über 27
   assert.deepEqual(T.leadHints({training:[], mental:['gut','belastbar']}, {family:'pressing',styleKey:'gegenpress',avgAge:30}), []);
   assert.deepEqual(T.leadHints({training:['defensiv']}, null), []);       // ohne Kontext kein Fehler
